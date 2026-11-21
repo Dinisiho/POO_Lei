@@ -106,7 +106,6 @@ void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& sa
         if (std::getline(ativo.entrada, linha)) {
             ++ativo.numeroLinha;
             saida << "[" << ativo.caminho << ":" << ativo.numeroLinha << "] " << linha << '\n';
-            // Um executa aninhado pode realocar o vector. Não se volta a usar ativo.
             processaLinha(linha, saida);
         } else {
             if (ativo.entrada.bad()) {

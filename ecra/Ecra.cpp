@@ -1,13 +1,12 @@
 #include "Ecra.h"
 #include <ostream>
 
-// Construtor
 Ecra::Ecra(int nLinhas, int nColunas)
     : linhasUsadas(nLinhas),
       colunasUsadas(nColunas),
       cursorLinha(0),
       cursorColuna(0) {
-    // Garantir que as dimensões respeitam os limites do buffer
+
     if (linhasUsadas < 1)
         linhasUsadas = 1;
 
@@ -23,7 +22,7 @@ Ecra::Ecra(int nLinhas, int nColunas)
     limpa();
 }
 
-// Limpar o ecrã
+
 void Ecra::limpa() {
     for (int i = 0; i < Settings::ecra_max_linhas; ++i) {
         for (int j = 0; j < Settings::ecra_max_colunas; ++j) {
@@ -35,13 +34,11 @@ void Ecra::limpa() {
     cursorColuna = 0;
 }
 
-// Posicionar o cursor
 void Ecra::posiciona(int linha, int coluna) {
     cursorLinha = linha;
     cursorColuna = coluna;
 }
 
-// Escrever um caracter na posição atual
 void Ecra::escreve(char caracter) {
     if (!posicaoValida(cursorLinha, cursorColuna))
         return;
@@ -50,15 +47,13 @@ void Ecra::escreve(char caracter) {
 
     ++cursorColuna;
 
-    // Passar para a linha seguinte quando chegar ao fim
-    // da linha atual
+
     if (cursorColuna >= colunasUsadas) {
         cursorColuna = 0;
         ++cursorLinha;
     }
 }
 
-// Escrever uma string na posição atual
 void Ecra::escreve(const std::string& texto) {
     for (char caracter : texto) {
         // Tratar a mudança de linha
@@ -73,7 +68,6 @@ void Ecra::escreve(const std::string& texto) {
     }
 }
 
-// Escrever um caracter numa posição específica
 void Ecra::escreve(int linha, int coluna, char caracter) {
     if (!posicaoValida(linha, coluna))
         return;
@@ -82,7 +76,6 @@ void Ecra::escreve(int linha, int coluna, char caracter) {
     escreve(caracter);
 }
 
-// Escrever uma string numa posição específica
 void Ecra::escreve(int linha, int coluna, const std::string& texto) {
     if (!posicaoValida(linha, coluna))
         return;
@@ -91,7 +84,6 @@ void Ecra::escreve(int linha, int coluna, const std::string& texto) {
     escreve(texto);
 }
 
-// Desenhar uma moldura retangular
 void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int largura) {
     if (altura <= 0 || largura <= 0 || linha >= linhasUsadas || coluna >= colunasUsadas)
         return;
@@ -99,7 +91,7 @@ void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int lar
     const long long ultimaLinha = linha + (altura - 1);
     const long long ultimaColuna = coluna + (largura - 1);
 
-    // Desenhar as linhas horizontais
+
     for (int j = 0; j < colunasUsadas; ++j) {
         if (linha >= 0 && linha < linhasUsadas &&
             j >= coluna && j <= ultimaColuna) {
@@ -118,7 +110,6 @@ void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int lar
         }
     }
 
-    // Desenhar as linhas verticais
     for (int i = 0; i < linhasUsadas; ++i) {
         if (i > linha && i < ultimaLinha) {
             if (coluna >= 0 && coluna < colunasUsadas)
@@ -130,7 +121,6 @@ void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int lar
     }
 }
 
-// Apresentar o conteúdo do buffer
 void Ecra::mostra(std::ostream& saida) const {
     for (int i = 0; i < linhasUsadas; ++i) {
         saida.write(buffer[i], colunasUsadas);
@@ -138,17 +128,14 @@ void Ecra::mostra(std::ostream& saida) const {
     }
 }
 
-// Obter o número de linhas utilizadas
 int Ecra::obtemLinhas() const {
     return linhasUsadas;
 }
 
-// Obter o número de colunas utilizadas
 int Ecra::obtemColunas() const {
     return colunasUsadas;
 }
 
-// Verificar se uma posição está dentro dos limites
 bool Ecra::posicaoValida(int linha, int coluna) const {
     return linha >= 0 &&
         linha < linhasUsadas &&

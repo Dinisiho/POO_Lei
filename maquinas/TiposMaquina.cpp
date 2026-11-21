@@ -9,7 +9,6 @@ Perfuradora::Perfuradora(char direcao)
 
 void Perfuradora::preparaInstante(Terreno& terreno, long long instante,
                                  std::mt19937&, std::string& evento) {
-    // A extracção básica fornece itens ao circuito do checkpoint.
     const int periodo = Settings::perfuradora_periodo;
     if (pendente.existe() || periodo <= 0 || instante % periodo != 0) return;
     pendente = terreno.extrai();

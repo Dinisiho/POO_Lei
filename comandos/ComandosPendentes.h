@@ -3,7 +3,6 @@
 
 #include "Comando.h"
 
-// Partilha apenas o comportamento de operacoes ainda nao implementadas.
 class ComandoPendente : public Comando {
 public:
     ComandoPendente(const std::string& nome, const std::string& descricao);

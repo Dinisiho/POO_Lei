@@ -71,7 +71,6 @@ void VistaFabrica::mostraEstado(const Fabrica& fabrica, std::ostream& saida) con
         }
     }
     saida << "Engenheiros: 0\nItens enviados com sucesso:\n";
-    // O Lançador é comprável, mas ainda não efectua envios nesta meta.
     for (int i = 1; i < static_cast<int>(Item::Tipo::Total); ++i) {
         saida << "  " << Item(static_cast<Item::Tipo>(i)).obtemNome() << ": 0\n";
     }

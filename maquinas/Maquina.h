@@ -11,7 +11,7 @@ class Terreno;
 class Maquina {
 public:
     virtual ~Maquina() = default;
-    Maquina(const Maquina&) = delete;
+    virtual Maquina* clone() const = 0;
     Maquina& operator=(const Maquina&) = delete;
 
     static Maquina* cria(char tipo, char direcao);
@@ -33,6 +33,7 @@ public:
 
 protected:
     Maquina(const std::string& nome, char simbolo, int custo, char direcao);
+    Maquina(const Maquina& outra);
     int duracaoEfetiva(int duracaoBase) const;
     bool perdeItem(int probabilidade, std::mt19937& gerador) const;
     virtual void descreveConteudo(std::ostream& saida, bool detalhe) const;

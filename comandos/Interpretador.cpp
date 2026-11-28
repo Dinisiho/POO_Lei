@@ -3,7 +3,7 @@
 #include "Comando.h"
 #include "ComandosFabrica.h"
 #include "ComandosGerais.h"
-#include "ComandosPendentes.h"
+#include "ComandosGestao.h"
 #include "ComandosSimulacao.h"
 #include "../ecra/Ecra.h"
 #include "../fabrica/Fabrica.h"
@@ -48,6 +48,7 @@ Interpretador::~Interpretador() {
         delete comando;
     }
     delete fabrica;
+    for (const auto& copia : salvaguardas) delete copia.second;
 }
 
 const Comando* Interpretador::procuraComando(const std::string& nome) const {
@@ -126,11 +127,7 @@ void Interpretador::mostraAjuda(const std::string& nomeComando, std::ostream& sa
             std::istringstream linhas(texto.str());
             std::string sintaxe;
             std::getline(linhas, sintaxe);
-            saida << "  " << sintaxe ;
-            if (comando->estaPendente()) {
-               saida << " - (Pendente)";
-            }
-          saida << '\n';
+            saida << "  " << sintaxe << '\n';
         }
         return;
     }
@@ -191,3 +188,33 @@ void Interpretador::mostraFabrica(std::ostream& saida) const {
 
 void Interpretador::termina() { terminar = true; }
 bool Interpretador::terminou() const { return terminar; }
+
+void Interpretador::grava(const std::string& nome, std::ostream& saida) {
+    Fabrica* copia = new Fabrica(*fabrica);
+    auto it = salvaguardas.find(nome);
+    if (it != salvaguardas.end()) {
+        delete it->second;
+        it->second = copia;
+    } else {
+        try {
+            salvaguardas.emplace(nome, copia);
+        } catch (...) {
+            delete copia;
+            throw;
+        }
+    }
+    saida << "Fabrica guardada em '" << nome << "'.\n";
+}
+
+void Interpretador::recupera(const std::string& nome, std::ostream& saida) {
+    auto it = salvaguardas.find(nome);
+    if (it == salvaguardas.end()) {
+        saida << "Erro: nao existe uma copia com o nome '" << nome << "'.\n";
+        return;
+    }
+    Fabrica* copia = new Fabrica(*it->second);
+    delete fabrica;
+    fabrica = copia;
+    saida << "Fabrica recuperada de '" << nome << "'.\n";
+    mostraFabrica(saida);
+}

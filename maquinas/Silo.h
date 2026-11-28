@@ -8,12 +8,14 @@ class Silo : public Maquina {
 public:
     explicit Silo(char direcao);
     ~Silo() override;
+    Maquina* clone() const override;
     int obtemCustoMelhoria() const override;
     void melhora() override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 
 private:
+    Silo(const Silo& outro);
     struct No {
         Item item;
         long long instanteEntrada;

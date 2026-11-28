@@ -7,6 +7,7 @@
 class Terreno {
 public:
     virtual ~Terreno() = default;
+    virtual Terreno* clone() const = 0;
 
     virtual char obterChar() const = 0;
 
@@ -18,6 +19,7 @@ public:
 
 class Solo : public Terreno {
 public:
+    Terreno* clone() const override;
     char obterChar() const override;
 
     std::string descricao() const override;
@@ -25,6 +27,7 @@ public:
 
 class Cratera : public Terreno {
 public:
+    Terreno* clone() const override;
     char obterChar() const override;
 
     std::string descricao() const override;
@@ -33,6 +36,7 @@ public:
 
 class Deposito : public Terreno {
 public:
+    Terreno* clone() const override;
     Deposito(char tipo, int qInicial);
 
     char obterChar() const override;

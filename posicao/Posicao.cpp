@@ -17,6 +17,16 @@ namespace {
 Posicao::Posicao(char tipoTerreno, int quantidade)
     : terreno(criaTerreno(tipoTerreno, quantidade)) {}
 
+Posicao::Posicao(const Posicao& outra)
+    : terreno(outra.terreno->clone()) {
+    try {
+        if (outra.maquina != nullptr) maquina = outra.maquina->clone();
+    } catch (...) {
+        delete terreno;
+        throw;
+    }
+}
+
 Posicao::~Posicao() {
     delete maquina;
     delete terreno;

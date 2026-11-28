@@ -254,3 +254,13 @@ void Lancador::descreveConteudo(std::ostream& saida, bool detalhe) const {
               << duracaoEfetiva(Settings::lancador_recarga);
     }
 }
+
+Maquina* Perfuradora::clone() const { return new Perfuradora(*this); }
+
+Maquina* Transportador::clone() const { return new Transportador(*this); }
+
+Maquina* Refinaria::clone() const { return new Refinaria(*this); }
+
+Maquina* Oficina::clone() const { return new Oficina(*this); }
+
+Maquina* Lancador::clone() const { return new Lancador(*this); }

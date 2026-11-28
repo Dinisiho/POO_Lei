@@ -7,6 +7,7 @@
 class Perfuradora : public Maquina {
 public:
     explicit Perfuradora(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 
@@ -26,6 +27,7 @@ private:
 class Transportador : public Maquina {
 public:
     explicit Transportador(char direcao);
+    Maquina* clone() const override;
     char obtemSimbolo() const override;
 
 private:
@@ -40,6 +42,7 @@ private:
 class Refinaria : public Maquina {
 public:
     explicit Refinaria(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 private:
@@ -57,6 +60,7 @@ private:
 class Oficina : public Maquina {
 public:
     explicit Oficina(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
     int obtemCustoMelhoria() const override;
@@ -88,6 +92,7 @@ private:
 class Lancador : public Maquina {
 public:
     explicit Lancador(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
     Item recolheEnvio() override;

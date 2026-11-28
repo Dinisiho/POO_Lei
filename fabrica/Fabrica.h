@@ -17,7 +17,7 @@ public:
     explicit Fabrica(const std::string& caminhoMapa);
     ~Fabrica();
 
-    Fabrica(const Fabrica&) = delete;
+    Fabrica(const Fabrica& outra);
     Fabrica& operator=(const Fabrica&) = delete;
 
     int obtemLinhas() const;

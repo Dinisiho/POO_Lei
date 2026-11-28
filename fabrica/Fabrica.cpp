@@ -175,6 +175,24 @@ void Fabrica::criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]) {
     }
 }
 
+Fabrica::Fabrica(const Fabrica& outra)
+    : linhas(outra.linhas), colunas(outra.colunas), creditos(outra.creditos),
+      instante(outra.instante), numeroMaquinas(outra.numeroMaquinas),
+      eventos(outra.eventos), engenheiros(outra.engenheiros), envios(outra.envios) {
+    // A copia conserva os engenheiros, mas nunca as suas associacoes.
+    for (Engenheiro& engenheiro : engenheiros) engenheiro.liberta();
+    try {
+        for (int linha = 0; linha < linhas; ++linha) {
+            for (int coluna = 0; coluna < colunas; ++coluna) {
+                posicoes[linha][coluna] = new Posicao(*outra.posicoes[linha][coluna]);
+            }
+        }
+    } catch (...) {
+        libertaRecursos();
+        throw;
+    }
+}
+
 Fabrica::~Fabrica() {
     libertaRecursos();
 }

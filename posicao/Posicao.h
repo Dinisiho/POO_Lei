@@ -9,7 +9,7 @@ class Posicao {
 public:
     Posicao(char tipoTerreno, int quantidade);
     ~Posicao();
-    Posicao(const Posicao&) = delete;
+    Posicao(const Posicao& outra);
     Posicao& operator=(const Posicao&) = delete;
 
     Terreno& obtemTerreno();

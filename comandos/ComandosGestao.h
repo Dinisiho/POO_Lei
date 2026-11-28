@@ -1,58 +1,56 @@
-#ifndef COMANDOS_PENDENTES_H
-#define COMANDOS_PENDENTES_H
+#ifndef COMANDOS_GESTAO_H
+#define COMANDOS_GESTAO_H
 
 #include "Comando.h"
 
-class ComandoPendente : public Comando {
+class ComandoComAjuda : public Comando {
 public:
-    ComandoPendente(const std::string& nome, const std::string& descricao);
+    ComandoComAjuda(const std::string& nome, const std::string& descricao);
     const std::string& nome() const override;
-    void executa(Interpretador& interpretador, const std::string& argumentos,
-                std::ostream& saida) const override;
     void ajuda(std::ostream& saida) const override;
-    bool estaPendente() const override;
 
 private:
     std::string nomeComando;
     std::string descricaoAjuda;
 };
 
-class ComandoContrata : public ComandoPendente {
+class ComandoContrata : public ComandoComAjuda {
 public:
     ComandoContrata();
-    bool estaPendente() const override { return false; }
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoAtribui : public ComandoPendente {
+class ComandoAtribui : public ComandoComAjuda {
 public:
     ComandoAtribui();
-    bool estaPendente() const override { return false; }
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoDespede : public ComandoPendente {
+class ComandoDespede : public ComandoComAjuda {
 public:
     ComandoDespede();
-    bool estaPendente() const override { return false; }
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoGrava : public ComandoPendente {
+class ComandoGrava : public ComandoComAjuda {
 public:
     ComandoGrava();
+    void executa(Interpretador& interpretador, const std::string& argumentos,
+                 std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoRecupera : public ComandoPendente {
+class ComandoRecupera : public ComandoComAjuda {
 public:
     ComandoRecupera();
+    void executa(Interpretador& interpretador, const std::string& argumentos,
+                 std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 

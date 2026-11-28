@@ -5,6 +5,20 @@
 
 Silo::Silo(char direcao) : Maquina("Silo", 'S', Settings::silo_custo, direcao) {}
 
+Silo::Silo(const Silo& outro)
+    : Maquina(outro), probabilidadePerda(outro.probabilidadePerda) {
+    try {
+        for (const No* no = outro.primeiro; no != nullptr; no = no->seguinte) {
+            recebe(no->item, no->instanteEntrada);
+        }
+    } catch (...) {
+        while (primeiro != nullptr) removeSaida();
+        throw;
+    }
+}
+
+Maquina* Silo::clone() const { return new Silo(*this); }
+
 Silo::~Silo() {
     while (primeiro != nullptr) removeSaida();
 }

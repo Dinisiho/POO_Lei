@@ -8,6 +8,10 @@
 Maquina::Maquina(const std::string& nome, char simbolo, int custo, char direcao)
     : nome(nome), simbolo(simbolo), custo(custo), direcao(direcao) {}
 
+Maquina::Maquina(const Maquina& outra)
+    : nome(outra.nome), simbolo(outra.simbolo),
+      custo(outra.custo), direcao(outra.direcao) {}
+
 Maquina* Maquina::cria(char tipo, char direcao) {
     if (!direcaoValida(direcao)) return nullptr;
     switch (tipo) {

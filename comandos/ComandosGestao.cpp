@@ -1,4 +1,4 @@
-#include "ComandosPendentes.h"
+#include "ComandosGestao.h"
 #include "Interpretador.h"
 #include "../fabrica/Fabrica.h"
 
@@ -6,29 +6,18 @@
 #include <string>
 #include <vector>
 
-ComandoPendente::ComandoPendente(const std::string& nome,
+ComandoComAjuda::ComandoComAjuda(const std::string& nome,
                                  const std::string& descricao)
     : nomeComando(nome), descricaoAjuda(descricao) {}
 
-const std::string& ComandoPendente::nome() const { return nomeComando; }
+const std::string& ComandoComAjuda::nome() const { return nomeComando; }
 
-void ComandoPendente::ajuda(std::ostream& saida) const {
+void ComandoComAjuda::ajuda(std::ostream& saida) const {
     saida << descricaoAjuda;
 }
 
-void ComandoPendente::executa(Interpretador&, const std::string&,
-                             std::ostream& saida) const {
-    saida << "Comando '" << nomeComando
-          << "': parametros validos. Operacao reservada para a entrega final.\n";
-}
-
-bool ComandoPendente::estaPendente() const {
-    return true;
-}
-
-
 ComandoContrata::ComandoContrata()
-    : ComandoPendente("contrata",
+    : ComandoComAjuda("contrata",
         "contrata <nome>\n"
         "  nome: uma palavra para identificar o engenheiro.\n"
         "  Contrata um engenheiro livre, com ID unico e salario por instante. O nome pode repetir-se.\n"
@@ -40,7 +29,7 @@ bool ComandoContrata::valida(const std::string& argumentos, std::ostream& erros)
 }
 
 ComandoAtribui::ComandoAtribui()
-    : ComandoPendente("atribui",
+    : ComandoComAjuda("atribui",
         "atribui <id> <lc>\n"
         "  id: numero inteiro positivo do engenheiro; lc: posicao.\n"
         "  Associa o engenheiro a uma maquina da fabrica, retirando-o da anterior, se existir.\n"
@@ -59,7 +48,7 @@ bool ComandoAtribui::valida(const std::string& argumentos, std::ostream& erros) 
 }
 
 ComandoDespede::ComandoDespede()
-    : ComandoPendente("despede",
+    : ComandoComAjuda("despede",
         "despede <id>\n"
         "  id: numero inteiro positivo do engenheiro.\n"
         "  Remove o engenheiro da fabrica e deixa de pagar salario.\n"
@@ -78,7 +67,7 @@ bool ComandoDespede::valida(const std::string& argumentos, std::ostream& erros) 
 }
 
 ComandoGrava::ComandoGrava()
-    : ComandoPendente("grava",
+    : ComandoComAjuda("grava",
         "grava <nome>\n"
         "  nome: identificador da copia da fabrica em memoria.\n"
         "  Guarda em memoria uma copia independente da fabrica, sem associacoes dos engenheiros.\n"
@@ -91,7 +80,7 @@ bool ComandoGrava::valida(const std::string& argumentos, std::ostream& erros) co
 }
 
 ComandoRecupera::ComandoRecupera()
-    : ComandoPendente("recupera",
+    : ComandoComAjuda("recupera",
         "recupera <nome>\n"
         "  nome: identificador de copia existente em memoria.\n"
         "  Recupera a copia sem a eliminar, deixando os engenheiros livres.\n"
@@ -138,4 +127,14 @@ void ComandoDespede::executa(Interpretador& interpretador, const std::string& ar
     numeroInteiro(separa(argumentos)[0], id);
     const std::string erro = interpretador.obtemFabrica().despede(id);
     apresentaGestao(interpretador, erro, "Engenheiro despedido.", saida);
+}
+
+void ComandoGrava::executa(Interpretador& interpretador, const std::string& argumentos,
+                            std::ostream& saida) const {
+    interpretador.grava(separa(argumentos)[0], saida);
+}
+
+void ComandoRecupera::executa(Interpretador& interpretador, const std::string& argumentos,
+                               std::ostream& saida) const {
+    interpretador.recupera(separa(argumentos)[0], saida);
 }

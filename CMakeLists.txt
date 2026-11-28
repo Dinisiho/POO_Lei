@@ -34,9 +34,20 @@ add_executable(TrabalhoPOO
         comandos/ComandosSimulacao.cpp
         itens/Item.h
         itens/Item.cpp
+        itens/TiposItem.h
+        itens/TiposItem.cpp
+        itens/ItemGuardado.h
+        itens/ItemGuardado.cpp
         maquinas/Maquina.h
         maquinas/Maquina.cpp
         maquinas/TiposMaquina.h
         maquinas/TiposMaquina.cpp
         maquinas/Silo.h
         maquinas/Silo.cpp)
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(TesteItens testes/teste_itens.cpp
+            itens/Item.cpp itens/TiposItem.cpp itens/ItemGuardado.cpp)
+    add_test(NAME HierarquiaItens COMMAND TesteItens)
+endif()

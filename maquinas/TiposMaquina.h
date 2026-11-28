@@ -18,13 +18,13 @@ private:
     int probabilidadePerda = Settings::perfuradora_prob_perda;
     int progresso = 0;
     struct Entrada {
-        Item item;
+        ItemGuardado item;
         long long instante;
     };
     std::vector<Entrada> pendentes;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
-    Item obtemSaida(long long instante) const override;
+    ItemGuardado obtemSaida(long long instante) const override;
     void removeSaida() override;
 };
 
@@ -36,12 +36,12 @@ public:
 
 private:
     struct Entrada {
-        Item item;
+        ItemGuardado item;
         long long instante;
     };
     std::vector<Entrada> conteudo;
-    bool recebe(Item item, long long instante) override;
-    Item obtemSaida(long long instante) const override;
+    bool recebe(const ItemGuardado& item, long long instante) override;
+    ItemGuardado obtemSaida(long long instante) const override;
     void removeSaida() override;
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
@@ -53,13 +53,13 @@ public:
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 private:
-    Item conteudo;
+    ItemGuardado conteudo;
     int progresso = 0;
     long long instanteEntrada = 0;
     long long instanteConclusao = 0;
     bool pronta = false;
-    bool recebe(Item item, long long instante) override;
-    Item obtemSaida(long long instante) const override;
+    bool recebe(const ItemGuardado& item, long long instante) override;
+    ItemGuardado obtemSaida(long long instante) const override;
     void removeSaida() override;
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
@@ -90,8 +90,8 @@ private:
 
     int obtemDuracao() const;
     bool receitaCompleta() const;
-    bool recebe(Item item, long long instante) override;
-    Item obtemSaida(long long instante) const override;
+    bool recebe(const ItemGuardado& item, long long instante) override;
+    ItemGuardado obtemSaida(long long instante) const override;
     void removeSaida() override;
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
@@ -102,18 +102,18 @@ public:
     Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
-    Item recolheEnvio() override;
+    ItemGuardado recolheEnvio() override;
     int obtemCustoMelhoria() const override;
     void melhora() override;
 
 private:
-    Item conteudo;
-    Item envio;
+    ItemGuardado conteudo;
+    ItemGuardado envio;
     int recarga = 0;
     int probabilidadePerda = Settings::lancador_prob_perda;
     long long instanteEntrada = 0;
 
-    bool recebe(Item item, long long instante) override;
+    bool recebe(const ItemGuardado& item, long long instante) override;
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 

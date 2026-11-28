@@ -1,7 +1,7 @@
 #include "terreno.h"
 
 bool Terreno::permiteMaquina() const { return true; }
-Item Terreno::extrai() { return {}; }
+ItemGuardado Terreno::extrai() { return {}; }
 bool Terreno::esgotado() const { return false; }
 bool Cratera::permiteMaquina() const { return false; }
 
@@ -33,7 +33,7 @@ int Deposito::obtemQuantidade() const {
     return qRestante;
 }
 
-Item Deposito::extrai() {
+ItemGuardado Deposito::extrai() {
     if (esgotado()) return {};
     Item::Tipo tipo;
     switch (tipoRecurso) {
@@ -43,7 +43,7 @@ Item Deposito::extrai() {
         default: return {};
     }
     --qRestante;
-    return Item(tipo);
+    return ItemGuardado(tipo);
 }
 
 bool Deposito::esgotado() const { return qRestante <= 0; }

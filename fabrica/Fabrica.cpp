@@ -213,7 +213,8 @@ int Fabrica::obtemCreditos() const {
 long long Fabrica::obtemInstante() const { return instante; }
 int Fabrica::obtemNumeroMaquinas() const { return numeroMaquinas; }
 long long Fabrica::obtemEnvios(Item::Tipo tipo) const {
-    return Item(tipo).existe() ? envios[static_cast<int>(tipo)] : 0;
+    return tipo > Item::Tipo::Vazio && tipo < Item::Tipo::Total
+        ? envios[static_cast<int>(tipo)] : 0;
 }
 const std::vector<std::string>& Fabrica::obtemEventos() const { return eventos; }
 const Fabrica::ResumoInstante& Fabrica::obtemResumo() const { return resumo; }
@@ -327,12 +328,12 @@ void Fabrica::avanca() {
                 ++resumo.operacoes;
                 registaEvento(linha, coluna, evento);
             }
-            const Item enviado = maquina->recolheEnvio();
+            const ItemGuardado enviado = maquina->recolheEnvio();
             if (enviado.existe()) {
-                creditos += enviado.obtemValor();
+                creditos += enviado->obtemValor();
                 ++resumo.envios;
-                resumo.creditosEnvios += enviado.obtemValor();
-                ++envios[static_cast<int>(enviado.obtemTipo())];
+                resumo.creditosEnvios += enviado->obtemValor();
+                ++envios[static_cast<int>(enviado->obtemTipo())];
             }
             if (posicao.transformaDepositoEsgotado()) {
                 ++resumo.depositosEsgotados;
@@ -346,7 +347,7 @@ void Fabrica::avanca() {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Maquina* origem = obtemPosicao(linha, coluna).obtemMaquina();
             if (origem == nullptr) continue;
-            const Item item = origem->itemParaEntregar(instante);
+            const ItemGuardado item = origem->itemParaEntregar(instante);
             if (!item.existe()) continue;
 
             int vizinhaLinha = linha;
@@ -362,10 +363,10 @@ void Fabrica::avanca() {
             if (destino != nullptr && origem->tentaEntregar(*destino, instante)) {
                 const std::string vizinha{char('a' + vizinhaLinha), char('a' + vizinhaColuna)};
                 ++resumo.entregas;
-                registaEvento(linha, coluna, std::string("Entregou ") + item.obtemNome() + " a " + vizinha);
+                registaEvento(linha, coluna, std::string("Entregou ") + item->obtemNome() + " a " + vizinha);
             } else {
                 ++resumo.bloqueios;
-                registaEvento(linha, coluna, std::string("Bloqueada com ") + item.obtemNome());
+                registaEvento(linha, coluna, std::string("Bloqueada com ") + item->obtemNome());
             }
         }
     }

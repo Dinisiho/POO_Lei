@@ -28,10 +28,6 @@ def simula(mapa, comandos, extras=None):
         return resultado.stdout
 
 
-def estados(saida):
-    return saida.split("Instante: ")[1:]
-
-
 @unittest.skipUnless(PERFIL == "normal", "perfil normal")
 class TestesBase(unittest.TestCase):
     def test_comandos_e_validacoes(self):
@@ -169,7 +165,8 @@ class TestesPerdas(unittest.TestCase):
     def test_silo_e_lancador_perdem_itens(self):
         out = simula("2 2\n%.\n%.\n", [
             "carrega mapa.txt", "compra p aa d", "compra l ab d",
-            "compra p ba d", "compra s bb d", "avanca 10", "estado",
+            "compra p ba d", "compra s bb d", "avanca 5", "estado",
+            "avanca 5", "estado",
         ])
         self.assertIn("Perdeu Minerio de ferro no lancamento", out)
         self.assertIn("bb: Perdeu Minerio de ferro", out)

@@ -17,7 +17,7 @@ public:
 private:
     Silo(const Silo& outro);
     struct No {
-        Item item;
+        ItemGuardado item;
         long long instanteEntrada;
         No* seguinte;
     };
@@ -28,8 +28,8 @@ private:
     long long quantidade = 0;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
-    Item obtemSaida(long long instante) const override;
-    bool recebe(Item item, long long instante) override;
+    ItemGuardado obtemSaida(long long instante) const override;
+    bool recebe(const ItemGuardado& item, long long instante) override;
     void removeSaida() override;
 };
 

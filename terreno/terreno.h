@@ -1,7 +1,7 @@
 #ifndef TERRENO_H
 #define TERRENO_H
 
-#include "../itens/Item.h"
+#include "../itens/ItemGuardado.h"
 #include <string>
 
 class Terreno {
@@ -13,7 +13,7 @@ public:
 
     virtual std::string descricao() const = 0;
     virtual bool permiteMaquina() const;
-    virtual Item extrai();
+    virtual ItemGuardado extrai();
     virtual bool esgotado() const;
 };
 
@@ -44,7 +44,7 @@ public:
     std::string descricao() const override;
 
     int obtemQuantidade() const;
-    Item extrai() override;
+    ItemGuardado extrai() override;
     bool esgotado() const override;
 
 private:

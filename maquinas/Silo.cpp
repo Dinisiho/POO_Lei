@@ -23,7 +23,7 @@ Silo::~Silo() {
     while (primeiro != nullptr) removeSaida();
 }
 
-bool Silo::recebe(Item item, long long instante) {
+bool Silo::recebe(const ItemGuardado& item, long long instante) {
     if (!item.existe()) return false;
     No* novo = new No{item, instante, nullptr};
     if (ultimo == nullptr) primeiro = novo;
@@ -33,7 +33,7 @@ bool Silo::recebe(Item item, long long instante) {
     return true;
 }
 
-Item Silo::obtemSaida(long long instante) const {
+ItemGuardado Silo::obtemSaida(long long instante) const {
     if (primeiro == nullptr || primeiro->instanteEntrada >= instante) return {};
     return primeiro->item;
 }
@@ -48,20 +48,20 @@ void Silo::removeSaida() {
 
 void Silo::preparaInstante(Terreno&, long long instante,
                            std::mt19937& gerador, std::string& evento) {
-    const Item item = obtemSaida(instante);
+    const ItemGuardado item = obtemSaida(instante);
     if (!item.existe()) return;
     if (!perdeItem(probabilidadePerda, gerador)) return;
-    evento = std::string("Perdeu ") + item.obtemNome();
+    evento = std::string("Perdeu ") + item->obtemNome();
     removeSaida();
 }
 
 void Silo::descreveConteudo(std::ostream& saida, bool detalhe) const {
     saida << quantidade << " item(ns)";
-    if (!detalhe && primeiro != nullptr) saida << ", mais antigo: " << primeiro->item.obtemNome();
+    if (!detalhe && primeiro != nullptr) saida << ", mais antigo: " << primeiro->item->obtemNome();
     if (detalhe) {
         saida << " | perda por instante: " << probabilidadePerda << '%';
         for (const No* no = primeiro; no != nullptr; no = no->seguinte) {
-            saida << " | " << no->item.descricao();
+            saida << " | " << no->item->descricao();
         }
     }
 }

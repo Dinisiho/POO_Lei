@@ -49,16 +49,16 @@ void Maquina::descreveConteudo(std::ostream& saida, bool) const {
 }
 
 void Maquina::preparaInstante(Terreno&, long long, std::mt19937&, std::string&) {}
-Item Maquina::obtemSaida(long long) const { return {}; }
-bool Maquina::recebe(Item, long long) { return false; }
+ItemGuardado Maquina::obtemSaida(long long) const { return {}; }
+bool Maquina::recebe(const ItemGuardado&, long long) { return false; }
 void Maquina::removeSaida() {}
 
-Item Maquina::itemParaEntregar(long long instante) const {
+ItemGuardado Maquina::itemParaEntregar(long long instante) const {
     return obtemSaida(instante);
 }
 
 bool Maquina::tentaEntregar(Maquina& destino, long long instante) {
-    const Item item = obtemSaida(instante);
+    const ItemGuardado item = obtemSaida(instante);
     if (this == &destino || !item.existe() || !destino.recebe(item, instante)) return false;
     removeSaida();
     return true;
@@ -67,7 +67,7 @@ bool Maquina::tentaEntregar(Maquina& destino, long long instante) {
 int Maquina::obtemCustoMelhoria() const { return -1; }
 void Maquina::melhora() {}
 
-Item Maquina::recolheEnvio() { return {}; }
+ItemGuardado Maquina::recolheEnvio() { return {}; }
 
 int Maquina::duracaoEfetiva(int duracaoBase) const {
     const long long duracao = duracaoBase -

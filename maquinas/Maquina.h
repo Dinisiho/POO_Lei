@@ -1,7 +1,7 @@
 #ifndef MAQUINA_H
 #define MAQUINA_H
 
-#include "../itens/Item.h"
+#include "../itens/ItemGuardado.h"
 #include <iosfwd>
 #include <random>
 #include <string>
@@ -22,13 +22,13 @@ public:
     // Custo negativo indica que nao existe uma melhoria disponivel.
     virtual int obtemCustoMelhoria() const;
     virtual void melhora();
-    virtual Item recolheEnvio();
+    virtual ItemGuardado recolheEnvio();
     virtual char obtemSimbolo() const;
     void descreve(std::ostream& saida, bool detalhe) const;
 
     virtual void preparaInstante(Terreno& terreno, long long instante,
                                  std::mt19937& gerador, std::string& evento);
-    Item itemParaEntregar(long long instante) const;
+    ItemGuardado itemParaEntregar(long long instante) const;
     bool tentaEntregar(Maquina& destino, long long instante);
 
 protected:
@@ -46,8 +46,8 @@ private:
     int custo;
     char direcao;
 
-    virtual Item obtemSaida(long long instante) const;
-    virtual bool recebe(Item item, long long instante);
+    virtual ItemGuardado obtemSaida(long long instante) const;
+    virtual bool recebe(const ItemGuardado& item, long long instante);
     virtual void removeSaida();
 };
 

@@ -1,0 +1,40 @@
+name: Testes POO
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        perfil: [normal, determinista, perdas, extracao]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configurar Settings para o perfil
+        if: matrix.perfil != 'normal'
+        shell: bash
+        run: |
+          sed -i -E 's/(fabrica_creditos_iniciais = )[0-9]+/\12000/' settings/Settings.h
+          case "${{ matrix.perfil }}" in
+            determinista)
+              sed -i -E 's/((perfuradora|silo|lancador)_prob_perda = )[0-9]+/\10/' settings/Settings.h
+              ;;
+            perdas)
+              sed -i -E 's/(perfuradora_prob_perda = )[0-9]+/\10/; s/((silo|lancador)_prob_perda = )[0-9]+/\1100/' settings/Settings.h
+              ;;
+            extracao)
+              sed -i -E 's/(perfuradora_prob_perda = )[0-9]+/\1100/; s/(deposito_quantidade_(min|max) = )[0-9]+/\12/' settings/Settings.h
+              ;;
+          esac
+      - name: Compilar sem warnings e com sanitizers
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug "-DCMAKE_CXX_FLAGS=-Wall -Wextra -Wpedantic -Werror -fsanitize=address,undefined -fno-omit-frame-pointer -fno-pie" "-DCMAKE_EXE_LINKER_FLAGS=-fsanitize=address,undefined -no-pie"
+          cmake --build build --parallel 2
+      - name: Executar testes de integracao
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: python3 testes/teste_simulador.py build/TrabalhoPOO ${{ matrix.perfil }}

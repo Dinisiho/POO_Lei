@@ -48,7 +48,7 @@ Interpretador::~Interpretador() {
         delete comando;
     }
     delete fabrica;
-    for (const auto& copia : salvaguardas) delete copia.second;
+    for (const std::pair<const std::string, Fabrica*>& copia : salvaguardas) delete copia.second;
 }
 
 const Comando* Interpretador::procuraComando(const std::string& nome) const {
@@ -191,7 +191,7 @@ bool Interpretador::terminou() const { return terminar; }
 
 void Interpretador::grava(const std::string& nome, std::ostream& saida) {
     Fabrica* copia = new Fabrica(*fabrica);
-    auto it = salvaguardas.find(nome);
+    const std::map<std::string, Fabrica*>::iterator it = salvaguardas.find(nome);
     if (it != salvaguardas.end()) {
         delete it->second;
         it->second = copia;
@@ -207,7 +207,7 @@ void Interpretador::grava(const std::string& nome, std::ostream& saida) {
 }
 
 void Interpretador::recupera(const std::string& nome, std::ostream& saida) {
-    auto it = salvaguardas.find(nome);
+    const std::map<std::string, Fabrica*>::iterator it = salvaguardas.find(nome);
     if (it == salvaguardas.end()) {
         saida << "Erro: nao existe uma copia com o nome '" << nome << "'.\n";
         return;

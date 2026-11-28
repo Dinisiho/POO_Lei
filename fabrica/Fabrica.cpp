@@ -214,7 +214,7 @@ long long Fabrica::obtemInstante() const { return instante; }
 int Fabrica::obtemNumeroMaquinas() const { return numeroMaquinas; }
 long long Fabrica::obtemEnvios(Item::Tipo tipo) const {
     return tipo > Item::Tipo::Vazio && tipo < Item::Tipo::Total
-        ? envios[static_cast<int>(tipo)] : 0;
+        ? envios[int(tipo)] : 0;
 }
 const std::vector<std::string>& Fabrica::obtemEventos() const { return eventos; }
 const Fabrica::ResumoInstante& Fabrica::obtemResumo() const { return resumo; }
@@ -336,7 +336,7 @@ void Fabrica::avanca() {
                 creditos += enviado->obtemValor();
                 ++resumo.envios;
                 resumo.creditosEnvios += enviado->obtemValor();
-                ++envios[static_cast<int>(enviado->obtemTipo())];
+                ++envios[int(enviado->obtemTipo())];
             }
             if (posicao.transformaDepositoEsgotado()) {
                 ++resumo.depositosEsgotados;
@@ -373,7 +373,7 @@ void Fabrica::avanca() {
             }
         }
     }
-    const int salarios = static_cast<int>(engenheiros.size()) * Settings::engenheiro_salario;
+    const int salarios = int(engenheiros.size()) * Settings::engenheiro_salario;
     if (salarios != 0) {
         creditos -= salarios;
         eventos.push_back("Salarios: -" + std::to_string(salarios) + " creditos");
@@ -465,7 +465,7 @@ std::string Fabrica::atribui(int id, int linha, int coluna) {
 }
 
 std::string Fabrica::despede(int id) {
-    for (auto it = engenheiros.begin(); it != engenheiros.end(); ++it) {
+    for (std::vector<Engenheiro>::iterator it = engenheiros.begin(); it != engenheiros.end(); ++it) {
         if (it->obtemId() != id) continue;
         engenheiros.erase(it);
         atualizaEngenheiros();

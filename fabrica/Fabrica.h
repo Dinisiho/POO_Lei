@@ -62,7 +62,7 @@ private:
     std::vector<std::string> eventos;
     ResumoInstante resumo;
     std::vector<Engenheiro> engenheiros;
-    std::array<long long, static_cast<int>(Item::Tipo::Total)> envios{};
+    std::array<long long, int(Item::Tipo::Total)> envios{};
 
     Posicao* posicoes[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
 

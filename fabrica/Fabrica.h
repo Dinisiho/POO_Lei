@@ -2,6 +2,8 @@
 #define FABRICA_H
 
 #include "../settings/Settings.h"
+#include "../itens/Item.h"
+#include <array>
 #include <string>
 #include <vector>
 
@@ -21,6 +23,7 @@ public:
     int obtemCreditos() const;
     long long obtemInstante() const;
     int obtemNumeroMaquinas() const;
+    long long obtemEnvios(Item::Tipo tipo) const;
     const std::vector<std::string>& obtemEventos() const;
     bool contem(int linha, int coluna) const;
 
@@ -41,6 +44,7 @@ private:
     long long instante = 0;
     int numeroMaquinas = 0;
     std::vector<std::string> eventos;
+    std::array<long long, static_cast<int>(Item::Tipo::Total)> envios{};
 
     Posicao* posicoes[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
 

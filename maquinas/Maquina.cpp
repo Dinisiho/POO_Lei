@@ -1,6 +1,7 @@
 #include "Maquina.h"
 #include "Silo.h"
 #include "TiposMaquina.h"
+#include "../settings/Settings.h"
 
 #include <ostream>
 
@@ -33,7 +34,7 @@ void Maquina::roda(char novaDirecao) {
 }
 
 void Maquina::descreve(std::ostream& saida, bool detalhe) const {
-    saida << nome << " | direcao: " << direcao << " | engenheiros: nenhum";
+    saida << nome << " | direcao: " << direcao;
     if (detalhe) saida << " | custo de compra: " << custo;
     saida << " | ";
     descreveConteudo(saida, detalhe);
@@ -61,3 +62,17 @@ bool Maquina::tentaEntregar(Maquina& destino, long long instante) {
 
 int Maquina::obtemCustoMelhoria() const { return -1; }
 void Maquina::melhora() {}
+
+Item Maquina::recolheEnvio() { return {}; }
+
+int Maquina::duracaoEfetiva(int duracaoBase) const {
+    const long long duracao = duracaoBase -
+        1LL * numeroEngenheiros * Settings::engenheiro_reducao_duracao;
+    return duracao < Settings::maquina_duracao_minima
+        ? Settings::maquina_duracao_minima : int(duracao);
+}
+
+bool Maquina::perdeItem(int probabilidade, std::mt19937& gerador) const {
+    std::uniform_int_distribution<int> sorteia(1, 100);
+    return sorteia(gerador) <= probabilidade;
+}

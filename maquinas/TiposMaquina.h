@@ -2,6 +2,7 @@
 #define TIPOS_MAQUINA_H
 
 #include "Maquina.h"
+#include "../settings/Settings.h"
 
 class Perfuradora : public Maquina {
 public:
@@ -10,6 +11,10 @@ public:
                          std::mt19937& gerador, std::string& evento) override;
 
 private:
+    int obtemCustoMelhoria() const override;
+    void melhora() override;
+    int probabilidadePerda = Settings::perfuradora_prob_perda;
+    int progresso = 0;
     Item pendente;
     long long instanteExtracao = 0;
 
@@ -83,6 +88,21 @@ private:
 class Lancador : public Maquina {
 public:
     explicit Lancador(char direcao);
+    void preparaInstante(Terreno& terreno, long long instante,
+                         std::mt19937& gerador, std::string& evento) override;
+    Item recolheEnvio() override;
+    int obtemCustoMelhoria() const override;
+    void melhora() override;
+
+private:
+    Item conteudo;
+    Item envio;
+    int recarga = 0;
+    int probabilidadePerda = Settings::lancador_prob_perda;
+    long long instanteEntrada = 0;
+
+    bool recebe(Item item, long long instante) override;
+    void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 
 #endif

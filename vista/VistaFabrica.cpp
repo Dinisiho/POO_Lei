@@ -72,7 +72,7 @@ void VistaFabrica::mostraEstado(const Fabrica& fabrica, std::ostream& saida) con
     }
     saida << "Engenheiros: 0\nItens enviados com sucesso:\n";
     for (int i = 1; i < static_cast<int>(Item::Tipo::Total); ++i) {
-        saida << "  " << Item(static_cast<Item::Tipo>(i)).obtemNome() << ": 0\n";
+        saida << "  " << Item(static_cast<Item::Tipo>(i)).obtemNome() << ": " << fabrica.obtemEnvios(static_cast<Item::Tipo>(i)) << '\n';
     }
     saida << "Eventos do ultimo instante:\n";
     if (fabrica.obtemEventos().empty()) saida << "  Sem eventos\n";

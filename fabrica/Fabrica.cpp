@@ -193,6 +193,9 @@ int Fabrica::obtemCreditos() const {
 
 long long Fabrica::obtemInstante() const { return instante; }
 int Fabrica::obtemNumeroMaquinas() const { return numeroMaquinas; }
+long long Fabrica::obtemEnvios(Item::Tipo tipo) const {
+    return Item(tipo).existe() ? envios[static_cast<int>(tipo)] : 0;
+}
 const std::vector<std::string>& Fabrica::obtemEventos() const { return eventos; }
 
 bool Fabrica::contem(int linha, int coluna) const {
@@ -286,10 +289,20 @@ void Fabrica::avanca() {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Posicao& posicao = obtemPosicao(linha, coluna);
             Maquina* maquina = posicao.obtemMaquina();
-            if (maquina == nullptr) continue;
+            if (maquina == nullptr) {
+                if (posicao.transformaDepositoEsgotado()) {
+                    registaEvento(linha, coluna, "Deposito esgotado");
+                }
+                continue;
+            }
             std::string evento;
             maquina->preparaInstante(posicao.obtemTerreno(), instante, obtemGerador(), evento);
             if (!evento.empty()) registaEvento(linha, coluna, evento);
+            const Item enviado = maquina->recolheEnvio();
+            if (enviado.existe()) {
+                creditos += enviado.obtemValor();
+                ++envios[static_cast<int>(enviado.obtemTipo())];
+            }
             if (posicao.transformaDepositoEsgotado()) {
                 registaEvento(linha, coluna, "Deposito esgotado");
             }
@@ -339,7 +352,7 @@ std::string Fabrica::melhora(int linha, int coluna) {
     Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
     if (maquina == nullptr) return "A posicao nao tem maquina.";
     const int custo = maquina->obtemCustoMelhoria();
-    if (custo < 0) return "A maquina nao tem melhoria disponivel nesta versao.";
+    if (custo < 0) return "A maquina nao tem melhoria disponivel.";
     if (creditos < custo) return "Creditos insuficientes.";
     maquina->melhora();
     creditos -= custo;

@@ -104,6 +104,24 @@ class TestesBase(unittest.TestCase):
         self.assertIn("Creditos: 995\nMaquinas: 1", out)
 
 
+    def test_associacoes_sem_acesso_privilegiado(self):
+        out = simula("1 3\n%..\n", [
+            "carrega mapa.txt", "compra p aa d", "compra l ab d",
+            "contrata ana", "contrata bia", "atribui 1 aa", "atribui 1 aa",
+            "lposicao aa", "atribui 2 aa", "lposicao aa",
+            "grava x", "atribui 1 ab", "lposicao aa", "lposicao ab",
+            "despede 2", "lposicao aa", "vende ab", "estado",
+            "recupera x", "lposicao aa", "lposicao ab", "estado",
+        ])
+        self.assertIn("progresso: 0/2", out)
+        self.assertIn("progresso: 0/1", out)
+        self.assertIn("progresso: 0/3", out)
+        self.assertIn("recarga: 0/3", out)
+        self.assertIn("recarga: 0/4", out)
+        self.assertIn("1 ana | livre", out)
+        self.assertIn("2 bia | livre", out)
+        self.assertNotIn("Erro:", out)
+
     def test_saldo_zero_imediato(self):
         out = simula("1 1\n.\n", [
             "carrega mapa.txt", *["contrata ana"] * 20,

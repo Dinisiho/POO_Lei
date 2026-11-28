@@ -258,8 +258,11 @@ std::string Fabrica::compra(char tipo, int linha, int coluna, char direcao) {
         delete maquina;
         return "Creditos insuficientes.";
     }
+    if (!posicao.instalaMaquina(maquina)) {
+        delete maquina;
+        return "Nao foi possivel instalar a maquina.";
+    }
     creditos -= maquina->obtemCusto();
-    posicao.instalaMaquina(maquina);
     ++numeroMaquinas;
     verificaSaldo();
     return "";
@@ -323,7 +326,7 @@ void Fabrica::avanca() {
                 continue;
             }
             std::string evento;
-            maquina->preparaInstante(posicao.obtemTerreno(), instante, obtemGerador(), evento);
+            posicao.preparaInstante(instante, obtemGerador(), evento);
             if (!evento.empty()) {
                 ++resumo.operacoes;
                 registaEvento(linha, coluna, evento);
@@ -421,12 +424,13 @@ void Fabrica::atualizaEngenheiros() {
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
-            if (maquina != nullptr) maquina->numeroEngenheiros = 0;
+            if (maquina == nullptr) continue;
+            int quantidade = 0;
+            for (const Engenheiro& engenheiro : engenheiros) {
+                if (engenheiro.obtemMaquina() == maquina) ++quantidade;
+            }
+            maquina->atualizaNumeroEngenheiros(quantidade);
         }
-    }
-    for (Engenheiro& engenheiro : engenheiros) {
-        Maquina* maquina = engenheiro.obtemMaquina();
-        if (maquina != nullptr) ++maquina->numeroEngenheiros;
     }
 }
 
@@ -453,7 +457,7 @@ std::string Fabrica::atribui(int id, int linha, int coluna) {
     if (maquina == nullptr) return "A posicao nao tem maquina.";
     for (Engenheiro& engenheiro : engenheiros) {
         if (engenheiro.obtemId() != id) continue;
-        engenheiro.atribui(maquina);
+        engenheiro.atribui(*maquina);
         atualizaEngenheiros();
         return "";
     }

@@ -32,10 +32,6 @@ Posicao::~Posicao() {
     delete terreno;
 }
 
-Terreno& Posicao::obtemTerreno() {
-    return *terreno;
-}
-
 const Terreno& Posicao::obtemTerreno() const {
     return *terreno;
 }
@@ -43,7 +39,18 @@ const Terreno& Posicao::obtemTerreno() const {
 Maquina* Posicao::obtemMaquina() { return maquina; }
 const Maquina* Posicao::obtemMaquina() const { return maquina; }
 
-void Posicao::instalaMaquina(Maquina* nova) { maquina = nova; }
+bool Posicao::instalaMaquina(Maquina* nova) {
+    if (nova == nullptr || maquina != nullptr || !terreno->permiteMaquina())
+        return false;
+    maquina = nova;
+    return true;
+}
+
+void Posicao::preparaInstante(long long instante, std::mt19937& gerador,
+                             std::string& evento) {
+    if (maquina != nullptr)
+        maquina->preparaInstante(*terreno, instante, gerador, evento);
+}
 
 void Posicao::removeMaquina() {
     delete maquina;

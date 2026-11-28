@@ -11,16 +11,14 @@ public:
     int obtemId() const;
     const std::string& obtemNome() const;
     const Maquina* obtemMaquina() const;
+    void atribui(const Maquina& maquina);
+    void liberta();
 
 private:
-    friend class Fabrica;
-    Maquina* obtemMaquina();
-    void atribui(Maquina* maquina);
-    void liberta();
     static int proximoId;
     int id;
     std::string nome;
-    Maquina* maquina = nullptr;
+    const Maquina* maquina = nullptr;
 };
 
 #endif

@@ -41,7 +41,6 @@ public:
     const ResumoInstante& obtemResumo() const;
     bool contem(int linha, int coluna) const;
 
-    Posicao& obtemPosicao(int linha, int coluna);
     const Posicao& obtemPosicao(int linha, int coluna) const;
 
     // Devolvem uma string vazia no sucesso ou a mensagem de erro na falha.
@@ -67,6 +66,7 @@ private:
 
     Posicao* posicoes[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
 
+    Posicao& obtemPosicao(int linha, int coluna);
     void registaEvento(int linha, int coluna, const std::string& descricao);
     void validaDimensoes() const;
     void criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]);

@@ -9,9 +9,11 @@ Perfuradora::Perfuradora(char direcao)
 
 void Perfuradora::preparaInstante(Terreno& terreno, long long instante,
                                  std::mt19937& gerador, std::string& evento) {
+    const int periodo = duracaoEfetiva(Settings::perfuradora_periodo);
+    if (progresso < periodo) ++progresso;
     if (Settings::perfuradora_capacidade < 1 ||
         int(pendentes.size()) >= Settings::perfuradora_capacidade) return;
-    if (++progresso < duracaoEfetiva(Settings::perfuradora_periodo)) return;
+    if (progresso < periodo) return;
     progresso = 0;
     const Item item = terreno.extrai();
     if (!item.existe()) return;

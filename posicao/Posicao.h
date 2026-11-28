@@ -12,9 +12,7 @@ public:
     Posicao(const Posicao& outra);
     Posicao& operator=(const Posicao&) = delete;
 
-    Terreno& obtemTerreno();
     const Terreno& obtemTerreno() const;
-    Maquina* obtemMaquina();
     const Maquina* obtemMaquina() const;
 
 private:
@@ -22,6 +20,8 @@ private:
     Terreno* terreno;
     Maquina* maquina = nullptr;
 
+    Terreno& obtemTerreno();
+    Maquina* obtemMaquina();
     void instalaMaquina(Maquina* nova);
     void removeMaquina();
     bool transformaDepositoEsgotado();

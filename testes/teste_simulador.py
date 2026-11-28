@@ -104,6 +104,39 @@ class TestesBase(unittest.TestCase):
         self.assertIn("Creditos: 995\nMaquinas: 1", out)
 
 
+    def test_saldo_zero_imediato(self):
+        out = simula("1 1\n.\n", [
+            "carrega mapa.txt", *["contrata ana"] * 20,
+            "avanca", "estado",
+        ])
+        self.assertIn("Creditos: 0\nMaquinas: 0", out)
+        self.assertIn("Engenheiros: 0\nItens enviados", out)
+        self.assertIn("Todos os engenheiros abandonaram a fabrica", out)
+        self.assertNotIn("Salarios:", out)
+
+    def test_geracao_aleatoria_com_quantidades_exatas(self):
+        out = simula("1 1\n.\n", [
+            "fabrica 5 5", "lposicao cc 10", "estado",
+        ])
+        linhas = [linha for linha in out.splitlines()
+                  if len(linha) > 4 and linha[2:4] == ": "]
+        self.assertEqual(sum("Cratera" in linha for linha in linhas), 5)
+        self.assertEqual(sum("Deposito de minerio de ferro" in linha for linha in linhas), 8)
+        self.assertEqual(sum("Deposito de silicio bruto" in linha for linha in linhas), 6)
+        self.assertEqual(sum("Deposito de gelo" in linha for linha in linhas), 6)
+        self.assertNotIn("Erro:", out)
+
+    def test_substitui_salvaguarda(self):
+        out = simula("1 2\n..\n", [
+            "carrega mapa.txt", "compra t aa d", "grava x",
+            "compra t ab e", "grava x", "vende aa",
+            "recupera x", "estado", "vende ab",
+            "recupera x", "estado",
+        ])
+        self.assertEqual(out.count("Creditos: 990\nMaquinas: 2"), 2)
+        self.assertNotIn("Erro:", out)
+
+
 @unittest.skipUnless(PERFIL == "determinista", "perfil determinista")
 class TestesProducao(unittest.TestCase):
     def test_cadeia_e_tempo(self):
@@ -155,8 +188,57 @@ class TestesProducao(unittest.TestCase):
             "despede 2", "atribui 1 ab", "lposicao aa", "lposicao ab",
         ])
         self.assertIn("progresso: 0/1", out)
-        self.assertIn("progresso: 0/3", out)
+        self.assertIn("progresso: 1/3", out)
         self.assertIn("recarga: 2/3", out)
+        self.assertNotIn("Erro:", out)
+
+
+    def test_periodo_e_deslocacao_em_sentidos_opostos(self):
+        for mapa, origem, destino1, destino2, direcao in (
+            ("1 4\n%...\n", "aa", "ab", "ac", "d"),
+            ("1 4\n...%\n", "ad", "ac", "ab", "e"),
+        ):
+            with self.subTest(direcao=direcao):
+                out = simula(mapa, [
+                    "carrega mapa.txt", f"compra p {origem} {direcao}",
+                    f"compra t {destino1} {direcao}",
+                    f"compra t {destino2} {direcao}",
+                    "avanca 3", "estado", "avanca", "estado",
+                    "avanca", "estado", "avanca", "estado",
+                ])
+                partes = [parte.split("Eventos do ultimo instante:")[0]
+                          for parte in out.split("Instante: ")
+                          if "\nCreditos: " in parte]
+                self.assertEqual(len(partes), 4)
+                self.assertIn(f"{origem}: Perfuradora | direcao: {direcao} | Minerio de ferro", partes[0])
+                self.assertIn(f"{destino1}: Transportador | direcao: {direcao} | vazio", partes[0])
+                self.assertIn(f"{destino1}: Transportador | direcao: {direcao} | Minerio de ferro", partes[1])
+                self.assertIn(f"{destino2}: Transportador | direcao: {direcao} | vazio", partes[1])
+                self.assertIn(f"{destino2}: Transportador | direcao: {direcao} | Minerio de ferro", partes[2])
+                self.assertIn(f"{origem}: Perfuradora | direcao: {direcao} | Minerio de ferro", partes[3])
+
+    def test_copia_lancador_com_item_e_recarga(self):
+        out = simula("1 2\n%.\n", [
+            "carrega mapa.txt", "compra p aa d", "compra l ab d",
+            "avanca 4", "grava x", "avanca", "estado",
+            "recupera x", "lposicao ab", "avanca", "estado",
+        ])
+        self.assertIn("recarga: 4/4", out)
+        self.assertEqual(out.count("Minerio de ferro: 1"), 2)
+        self.assertEqual(out.count("Creditos: 1822\nMaquinas: 2"), 2)
+        self.assertNotIn("Erro:", out)
+
+    def test_silo_fifo_com_tipos_diferentes(self):
+        out = simula("3 3\n.$.\n%..\n...\n", [
+            "carrega mapa.txt", "compra p ab b", "compra p ba d",
+            "compra s bb d", "avanca 4", "lposicao bb", "grava fila",
+            "compra l bc d", "avanca 4", "estado", "avanca 4", "estado",
+            "recupera fila", "lposicao bb",
+        ])
+        ordem = "2 item(ns) | perda por instante: 0% | Silicio bruto (s, 3 creditos) | Minerio de ferro (f, 2 creditos)"
+        self.assertEqual(out.count(ordem), 2)
+        self.assertIn("Minerio de ferro: 0\n  Silicio bruto: 1", out)
+        self.assertIn("Minerio de ferro: 1\n  Silicio bruto: 1", out)
         self.assertNotIn("Erro:", out)
 
 
@@ -186,6 +268,44 @@ class TestePerdaExtracao(unittest.TestCase):
         self.assertIn("aa: Solo | Perfuradora", out)
         self.assertIn("Minerio de ferro: 0", out)
         self.assertIn("Creditos: 1820\nMaquinas: 2", out)
+
+
+@unittest.skipUnless(PERFIL == "configuracao", "perfil configuracao")
+class TestesConfiguracao(unittest.TestCase):
+    def test_capacidades_periodo_e_valor_alterados(self):
+        out = simula("1 3\n%..\n", [
+            "carrega mapa.txt", "compra p aa d", "avanca 6", "lposicao aa",
+            "compra t ab d", "avanca 2", "lposicao ab",
+            "compra l ac d", "avanca 6", "estado",
+        ])
+        self.assertIn("Minerio de ferro (f, 11 creditos) | Minerio de ferro (f, 11 creditos)", out)
+        self.assertIn("progresso: 2/2", out)
+        self.assertIn("Minerio de ferro: 3", out)
+        self.assertIn("Creditos: 1848\nMaquinas: 3", out)
+        self.assertNotIn("Erro:", out)
+
+    def test_receita_duracao_e_quantidade_de_kits_alteradas(self):
+        out = simula("5 5\n..$..\n.....\n%....\n.....\n..~..\n", [
+            "carrega mapa.txt", "compra p ca d", "compra r cb d",
+            "compra p ac b", "compra r bc b", "compra p ec c",
+            "compra r dc c", "compra o cc d", "compra l cd d",
+            "avanca 9", "lposicao cc", "avanca 4", "estado",
+        ])
+        self.assertIn("kits prontos: 2", out)
+        self.assertIn("Placa de ferro: 0/1", out)
+        self.assertIn("duracao: 3", out)
+        self.assertIn("Kit de habitat: 2", out)
+        self.assertNotIn("Erro:", out)
+
+    def test_salario_e_reducao_de_duracao_alterados(self):
+        out = simula("1 2\n%.\n", [
+            "carrega mapa.txt", "compra p aa d", "contrata ana",
+            "atribui 1 aa", "avanca", "lposicao aa", "estado",
+        ])
+        self.assertIn("progresso: 0/1", out)
+        self.assertIn("Creditos: 1847\nMaquinas: 1", out)
+        self.assertIn("Salarios: -3 creditos", out)
+        self.assertNotIn("Erro:", out)
 
 
 if __name__ == "__main__":

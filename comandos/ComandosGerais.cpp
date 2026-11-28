@@ -5,10 +5,7 @@
 #include <string>
 #include <vector>
 
-const std::string& ComandoAjuda::nome() const {
-    static const std::string valor = "ajuda";
-    return valor;
-}
+ComandoAjuda::ComandoAjuda() : Comando("ajuda") {}
 
 bool ComandoAjuda::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 0, 1, erros);
@@ -28,10 +25,7 @@ void ComandoAjuda::ajuda(std::ostream& saida) const {
           << "  Exemplo: ajuda compra\n";
 }
 
-const std::string& ComandoExecuta::nome() const {
-    static const std::string valor = "executa";
-    return valor;
-}
+ComandoExecuta::ComandoExecuta() : Comando("executa") {}
 
 bool ComandoExecuta::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 1, 1, erros);
@@ -50,10 +44,7 @@ void ComandoExecuta::ajuda(std::ostream& saida) const {
           << "  Exemplo: executa teste1.txt\n";
 }
 
-const std::string& ComandoFim::nome() const {
-    static const std::string valor = "fim";
-    return valor;
-}
+ComandoFim::ComandoFim() : Comando("fim") {}
 
 bool ComandoFim::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 0, 0, erros);

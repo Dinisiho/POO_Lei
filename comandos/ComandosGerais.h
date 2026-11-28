@@ -5,8 +5,8 @@
 
 class ComandoAjuda : public Comando {
 public:
+    ComandoAjuda();
     bool exigeFabrica() const override { return false; }
-    const std::string& nome() const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;
@@ -15,8 +15,8 @@ public:
 
 class ComandoExecuta : public Comando {
 public:
+    ComandoExecuta();
     bool exigeFabrica() const override { return false; }
-    const std::string& nome() const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;
@@ -25,8 +25,8 @@ public:
 
 class ComandoFim : public Comando {
 public:
+    ComandoFim();
     bool exigeFabrica() const override { return false; }
-    const std::string& nome() const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;

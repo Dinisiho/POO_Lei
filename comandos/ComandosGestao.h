@@ -6,11 +6,9 @@
 class ComandoComAjuda : public Comando {
 public:
     ComandoComAjuda(const std::string& nome, const std::string& descricao);
-    const std::string& nome() const override;
     void ajuda(std::ostream& saida) const override;
 
 private:
-    std::string nomeComando;
     std::string descricaoAjuda;
 };
 

@@ -5,7 +5,7 @@
 
 class ComandoCompra : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoCompra();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
@@ -14,7 +14,7 @@ public:
 
 class ComandoVende : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoVende();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
@@ -23,7 +23,7 @@ public:
 
 class ComandoRoda : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoRoda();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
@@ -32,7 +32,7 @@ public:
 
 class ComandoAvanca : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoAvanca();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
@@ -41,7 +41,7 @@ public:
 
 class ComandoEstado : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoEstado();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
@@ -50,7 +50,7 @@ public:
 
 class ComandoMelhora : public Comando {
 public:
-    const std::string& nome() const override;
+    ComandoMelhora();
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;

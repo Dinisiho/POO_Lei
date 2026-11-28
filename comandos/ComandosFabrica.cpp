@@ -6,10 +6,7 @@
 #include <string>
 #include <vector>
 
-const std::string& ComandoFabrica::nome() const {
-    static const std::string valor = "fabrica";
-    return valor;
-}
+ComandoFabrica::ComandoFabrica() : Comando("fabrica") {}
 
 bool ComandoFabrica::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -42,10 +39,7 @@ void ComandoFabrica::ajuda(std::ostream& saida) const {
           << "  Exemplo: fabrica 12 20\n";
 }
 
-const std::string& ComandoCarrega::nome() const {
-    static const std::string valor = "carrega";
-    return valor;
-}
+ComandoCarrega::ComandoCarrega() : Comando("carrega") {}
 
 bool ComandoCarrega::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 1, 1, erros);
@@ -64,10 +58,7 @@ void ComandoCarrega::ajuda(std::ostream& saida) const {
           << "  Exemplo: carrega exemplos/mapa1.txt\n";
 }
 
-const std::string& ComandoLPosicao::nome() const {
-    static const std::string valor = "lposicao";
-    return valor;
-}
+ComandoLPosicao::ComandoLPosicao() : Comando("lposicao") {}
 
 bool ComandoLPosicao::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);

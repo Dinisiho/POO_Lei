@@ -11,7 +11,7 @@ class Comando {
 public:
     virtual ~Comando() = default;
 
-    virtual const std::string& nome() const = 0;
+    const std::string& nome() const;
     virtual bool valida(const std::string& argumentos, std::ostream& erros) const = 0;
     virtual void executa(Interpretador& interpretador, const std::string& argumentos,
                         std::ostream& saida) const = 0;
@@ -19,6 +19,8 @@ public:
     virtual bool exigeFabrica() const { return true; }
 
 protected:
+    explicit Comando(const std::string& nome);
+
     static std::vector<std::string> separa(const std::string& argumentos);
     static bool numeroInteiro(const std::string& texto, int& numero);
     static bool posicaoValida(const std::string& texto);
@@ -26,6 +28,8 @@ protected:
     static bool tipoMaquinaValido(const std::string& texto);
     static bool quantidadeValida(const std::vector<std::string>& parametros,
                                 std::size_t minimo, std::size_t maximo, std::ostream& erros);
+private:
+    std::string nomeComando;
 };
 
 #endif

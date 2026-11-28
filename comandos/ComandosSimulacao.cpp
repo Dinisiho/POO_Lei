@@ -20,10 +20,7 @@ namespace {
     }
 }
 
-const std::string& ComandoCompra::nome() const {
-    static const std::string valor = "compra";
-    return valor;
-}
+ComandoCompra::ComandoCompra() : Comando("compra") {}
 
 bool ComandoCompra::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -52,10 +49,7 @@ void ComandoCompra::ajuda(std::ostream& saida) const {
           << "  Exemplo: compra t ce d\n";
 }
 
-const std::string& ComandoVende::nome() const {
-    static const std::string valor = "vende";
-    return valor;
-}
+ComandoVende::ComandoVende() : Comando("vende") {}
 
 bool ComandoVende::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -82,10 +76,7 @@ void ComandoVende::ajuda(std::ostream& saida) const {
           << "  Exemplo: vende ce\n";
 }
 
-const std::string& ComandoRoda::nome() const {
-    static const std::string valor = "roda";
-    return valor;
-}
+ComandoRoda::ComandoRoda() : Comando("roda") {}
 
 bool ComandoRoda::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -111,10 +102,7 @@ void ComandoRoda::ajuda(std::ostream& saida) const {
           << "  Exemplo: roda ce b\n";
 }
 
-const std::string& ComandoAvanca::nome() const {
-    static const std::string valor = "avanca";
-    return valor;
-}
+ComandoAvanca::ComandoAvanca() : Comando("avanca") {}
 
 bool ComandoAvanca::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -146,10 +134,7 @@ void ComandoAvanca::ajuda(std::ostream& saida) const {
           << "  Exemplo: avanca 10\n";
 }
 
-const std::string& ComandoEstado::nome() const {
-    static const std::string valor = "estado";
-    return valor;
-}
+ComandoEstado::ComandoEstado() : Comando("estado") {}
 
 bool ComandoEstado::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 0, 0, erros);
@@ -168,10 +153,7 @@ void ComandoEstado::ajuda(std::ostream& saida) const {
           << "  Exemplo: estado\n";
 }
 
-const std::string& ComandoMelhora::nome() const {
-    static const std::string valor = "melhora";
-    return valor;
-}
+ComandoMelhora::ComandoMelhora() : Comando("melhora") {}
 
 bool ComandoMelhora::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);

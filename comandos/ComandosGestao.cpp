@@ -8,9 +8,7 @@
 
 ComandoComAjuda::ComandoComAjuda(const std::string& nome,
                                  const std::string& descricao)
-    : nomeComando(nome), descricaoAjuda(descricao) {}
-
-const std::string& ComandoComAjuda::nome() const { return nomeComando; }
+    : Comando(nome), descricaoAjuda(descricao) {}
 
 void ComandoComAjuda::ajuda(std::ostream& saida) const {
     saida << descricaoAjuda;

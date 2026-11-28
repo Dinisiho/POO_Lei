@@ -3,6 +3,12 @@
 #include <ostream>
 #include <sstream>
 
+Comando::Comando(const std::string& nome) : nomeComando(nome) {}
+
+const std::string& Comando::nome() const {
+    return nomeComando;
+}
+
 std::vector<std::string> Comando::separa(const std::string& argumentos) {
     std::istringstream entrada(argumentos);
     std::vector<std::string> parametros;

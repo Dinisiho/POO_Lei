@@ -37,6 +37,10 @@ void Maquina::roda(char novaDirecao) {
     if (direcaoValida(novaDirecao)) direcao = novaDirecao;
 }
 
+void Maquina::atualizaNumeroEngenheiros(int quantidade) {
+    if (quantidade >= 0) numeroEngenheiros = quantidade;
+}
+
 void Maquina::descreve(std::ostream& saida, bool detalhe) const {
     saida << nome << " | direcao: " << direcao;
     if (detalhe) saida << " | custo de compra: " << custo;

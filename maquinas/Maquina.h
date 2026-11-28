@@ -19,6 +19,7 @@ public:
     char obtemDirecao() const;
     int obtemCusto() const;
     void roda(char novaDirecao);
+    void atualizaNumeroEngenheiros(int quantidade);
     // Custo negativo indica que nao existe uma melhoria disponivel.
     virtual int obtemCustoMelhoria() const;
     virtual void melhora();
@@ -39,7 +40,6 @@ protected:
     virtual void descreveConteudo(std::ostream& saida, bool detalhe) const;
 
 private:
-    friend class Fabrica;
     int numeroEngenheiros = 0;
     std::string nome;
     char simbolo;

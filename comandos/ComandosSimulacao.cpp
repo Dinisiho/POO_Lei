@@ -167,3 +167,35 @@ void ComandoEstado::ajuda(std::ostream& saida) const {
           << "  Falha sem fabrica ou com argumentos a mais.\n"
           << "  Exemplo: estado\n";
 }
+
+const std::string& ComandoMelhora::nome() const {
+    static const std::string valor = "melhora";
+    return valor;
+}
+
+bool ComandoMelhora::valida(const std::string& argumentos, std::ostream& erros) const {
+    const std::vector<std::string> p = separa(argumentos);
+    if (!quantidadeValida(p, 1, 1, erros)) return false;
+    if (!posicaoValida(p[0])) {
+        erros << "Erro: posicao invalida.\n";
+        return false;
+    }
+    return true;
+}
+
+
+void ComandoMelhora::executa(Interpretador& interpretador, const std::string& argumentos,
+                            std::ostream& saida) const {
+    const std::vector<std::string> p = separa(argumentos);
+    const std::string erro = interpretador.obtemFabrica().melhora(p[0][0] - 'a', p[0][1] - 'a');
+    apresentaAlteracao(interpretador, erro, "Maquina melhorada.", saida);
+}
+
+void ComandoMelhora::ajuda(std::ostream& saida) const {
+    saida << "melhora <lc>\n"
+          << "  lc: posicao de duas letras minusculas.\n"
+          << "  Melhora a maquina e desconta o custo definido em Settings.\n"
+          << "  Nesta versao, esta disponivel a reducao da duracao da oficina.\n"
+          << "  Falha sem fabrica, maquina, saldo ou melhoria disponivel.\n"
+          << "  Exemplo: melhora hi\n";
+}

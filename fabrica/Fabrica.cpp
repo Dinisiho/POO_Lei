@@ -333,3 +333,15 @@ void Fabrica::libertaRecursos() {
         }
     }
 }
+
+std::string Fabrica::melhora(int linha, int coluna) {
+    if (!contem(linha, coluna)) return "Posicao fora da fabrica.";
+    Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
+    if (maquina == nullptr) return "A posicao nao tem maquina.";
+    const int custo = maquina->obtemCustoMelhoria();
+    if (custo < 0) return "A maquina nao tem melhoria disponivel nesta versao.";
+    if (creditos < custo) return "Creditos insuficientes.";
+    maquina->melhora();
+    creditos -= custo;
+    return "";
+}

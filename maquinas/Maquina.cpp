@@ -58,3 +58,6 @@ bool Maquina::tentaEntregar(Maquina& destino, long long instante) {
     removeSaida();
     return true;
 }
+
+int Maquina::obtemCustoMelhoria() const { return -1; }
+void Maquina::melhora() {}

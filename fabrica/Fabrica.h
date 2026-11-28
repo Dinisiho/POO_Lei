@@ -31,6 +31,7 @@ public:
     std::string compra(char tipo, int linha, int coluna, char direcao);
     std::string vende(int linha, int coluna);
     std::string roda(int linha, int coluna, char direcao);
+    std::string melhora(int linha, int coluna);
     void avanca();
 
 private:

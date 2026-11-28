@@ -36,3 +36,26 @@ std::string Item::descricao() const {
     return info.nome + " (" + info.simbolo + ", " +
            std::to_string(info.valor) + " creditos)";
 }
+
+Item::Tipo Item::obtemTipo() const { return tipo; }
+
+char Item::obtemSimbolo() const {
+    return existe() ? dados[int(tipo)].simbolo : ' ';
+}
+
+int Item::obtemValor() const {
+    return existe() ? dados[int(tipo)].valor : 0;
+}
+
+bool Item::materiaPrima() const {
+    return tipo == Tipo::Ferro || tipo == Tipo::Silicio || tipo == Tipo::Gelo;
+}
+
+Item Item::refina() const {
+    switch (tipo) {
+        case Tipo::Ferro: return Item(Tipo::Placa);
+        case Tipo::Silicio: return Item(Tipo::SilicioPuro);
+        case Tipo::Gelo: return Item(Tipo::Agua);
+        default: return Item();
+    }
+}

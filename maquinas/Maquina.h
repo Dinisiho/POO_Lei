@@ -19,6 +19,9 @@ public:
     char obtemDirecao() const;
     int obtemCusto() const;
     void roda(char novaDirecao);
+    // Custo negativo indica que nao existe uma melhoria disponivel.
+    virtual int obtemCustoMelhoria() const;
+    virtual void melhora();
     virtual char obtemSimbolo() const;
     void descreve(std::ostream& saida, bool detalhe) const;
 

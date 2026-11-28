@@ -10,6 +10,11 @@ public:
     Item() = default;
     explicit Item(Tipo tipo);
     bool existe() const;
+    Tipo obtemTipo() const;
+    char obtemSimbolo() const;
+    int obtemValor() const;
+    bool materiaPrima() const;
+    Item refina() const;
     std::string obtemNome() const;
     std::string descricao() const;
 

@@ -32,6 +32,7 @@ Transportador::Transportador(char direcao)
     : Maquina("Transportador", '>', Settings::transportador_custo, direcao) {}
 
 char Transportador::obtemSimbolo() const {
+    if (conteudo.existe()) return conteudo.obtemSimbolo();
     switch (obtemDirecao()) {
         case 'c': return '^';
         case 'b': return 'v';
@@ -44,7 +45,143 @@ Refinaria::Refinaria(char direcao)
     : Maquina("Refinaria", 'R', Settings::refinaria_custo, direcao) {}
 
 Oficina::Oficina(char direcao)
-    : Maquina("Oficina", 'O', Settings::oficina_custo, direcao) {}
+    : Maquina("Oficina", 'O', Settings::oficina_custo, direcao),
+      receita{{Item::Tipo::Placa, Settings::oficina_receita_placas_ferro, 0},
+              {Item::Tipo::SilicioPuro, Settings::oficina_receita_silicio_puro, 0},
+              {Item::Tipo::Agua, Settings::oficina_receita_agua, 0}} {}
 
 Lancador::Lancador(char direcao)
     : Maquina("Lancador", 'L', Settings::lancador_custo, direcao) {}
+
+bool Transportador::recebe(Item item, long long instante) {
+    if (!item.existe() || conteudo.existe() || Settings::transportador_capacidade < 1)
+        return false;
+    conteudo = item;
+    instanteEntrada = instante;
+    return true;
+}
+
+Item Transportador::obtemSaida(long long instante) const {
+    return instanteEntrada < instante ? conteudo : Item();
+}
+
+void Transportador::removeSaida() { conteudo = Item(); }
+
+void Transportador::descreveConteudo(std::ostream& saida, bool) const {
+    saida << (conteudo.existe() ? conteudo.descricao() : "vazio");
+}
+
+bool Refinaria::recebe(Item item, long long instante) {
+    if (conteudo.existe() || !item.materiaPrima()) return false;
+    conteudo = item;
+    instanteEntrada = instante;
+    progresso = 0;
+    pronta = false;
+    return true;
+}
+
+void Refinaria::preparaInstante(Terreno&, long long instante,
+                                std::mt19937&, std::string& evento) {
+    if (!conteudo.existe() || pronta || instante <= instanteEntrada) return;
+    ++progresso;
+    if (progresso < Settings::refinaria_duracao) return;
+    conteudo = conteudo.refina();
+    pronta = true;
+    instanteConclusao = instante;
+    evento = "Produziu " + conteudo.obtemNome();
+}
+
+Item Refinaria::obtemSaida(long long instante) const {
+    return pronta && instanteConclusao < instante ? conteudo : Item();
+}
+
+void Refinaria::removeSaida() {
+    conteudo = Item();
+    pronta = false;
+    progresso = 0;
+}
+
+void Refinaria::descreveConteudo(std::ostream& saida, bool detalhe) const {
+    saida << (conteudo.existe() ? conteudo.descricao() : "vazia");
+    if (detalhe) saida << " | progresso: " << progresso << "/"
+                       << Settings::refinaria_duracao
+                       << (pronta ? " | produto pronto" : "");
+}
+
+int Oficina::obtemDuracao() const {
+    const int duracao = Settings::oficina_duracao -
+                        melhorias * Settings::oficina_melhoria_reducao_duracao;
+    return duracao < Settings::maquina_duracao_minima
+        ? Settings::maquina_duracao_minima : duracao;
+}
+
+bool Oficina::receitaCompleta() const {
+    for (const Ingrediente& ingrediente : receita) {
+        if (ingrediente.recebido < ingrediente.necessario) return false;
+    }
+    return true;
+}
+
+bool Oficina::recebe(Item item, long long instante) {
+    if (emProducao || kitsProntos > 0) return false;
+    for (Ingrediente& ingrediente : receita) {
+        if (item.obtemTipo() != ingrediente.tipo) continue;
+        if (ingrediente.recebido >= ingrediente.necessario) return false;
+        ++ingrediente.recebido;
+        if (receitaCompleta()) {
+            emProducao = true;
+            progresso = 0;
+            instanteInicio = instante;
+        }
+        return true;
+    }
+    return false;
+}
+
+void Oficina::preparaInstante(Terreno&, long long instante,
+                              std::mt19937&, std::string& evento) {
+    if (!emProducao || instante <= instanteInicio) return;
+    ++progresso;
+    if (progresso < obtemDuracao()) return;
+    for (Ingrediente& ingrediente : receita) ingrediente.recebido = 0;
+    kitsProntos = Settings::oficina_receita_kits_produzidos;
+    emProducao = false;
+    instanteConclusao = instante;
+    evento = "Produziu " + std::to_string(kitsProntos) + " kit(s) de habitat";
+}
+
+Item Oficina::obtemSaida(long long instante) const {
+    return kitsProntos > 0 && instanteConclusao < instante
+        ? Item(Item::Tipo::Kit) : Item();
+}
+
+void Oficina::removeSaida() {
+    --kitsProntos;
+    if (kitsProntos == 0) progresso = 0;
+}
+
+int Oficina::obtemCustoMelhoria() const {
+    return melhorias < Settings::oficina_melhoria_max
+        ? Settings::oficina_melhoria_custo : -1;
+}
+
+void Oficina::melhora() {
+    if (obtemCustoMelhoria() >= 0) ++melhorias;
+}
+
+void Oficina::descreveConteudo(std::ostream& saida, bool detalhe) const {
+    saida << "kits prontos: " << kitsProntos;
+    for (const Ingrediente& ingrediente : receita) {
+        saida << " | " << Item(ingrediente.tipo).obtemNome()
+              << ": " << ingrediente.recebido;
+        if (detalhe) saida << '/' << ingrediente.necessario;
+    }
+    if (detalhe) {
+        saida << " | melhorias: " << melhorias << '/' << Settings::oficina_melhoria_max
+              << " | duracao: " << obtemDuracao()
+              << " | progresso: " << progresso << '/' << obtemDuracao();
+        if (emProducao) saida << " | em producao";
+        else if (kitsProntos > 0) saida << " | aguarda entrega";
+        else saida << " | aguarda ingredientes";
+    }
+}

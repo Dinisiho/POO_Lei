@@ -26,24 +26,6 @@ bool ComandoPendente::estaPendente() const {
 }
 
 
-ComandoMelhora::ComandoMelhora()
-    : ComandoPendente("melhora",
-        "melhora <lc>\n"
-        "  lc: posicao de duas letras minusculas.\n"
-        "  Reduz perdas na perfuradora, silo ou lancador, ou uma vez a duracao da oficina.\n"
-        "  Custos e reducoes em Settings. Falha sem fabrica, maquina, saldo ou melhoria disponivel.\n"
-        "  Exemplo: melhora hi\n") {}
-
-bool ComandoMelhora::valida(const std::string& argumentos, std::ostream& erros) const {
-    const std::vector<std::string> p = separa(argumentos);
-    if (!quantidadeValida(p, 1, 1, erros)) return false;
-    if (!posicaoValida(p[0])) {
-        erros << "Erro: posicao invalida.\n";
-        return false;
-    }
-    return true;
-}
-
 ComandoContrata::ComandoContrata()
     : ComandoPendente("contrata",
         "contrata <nome>\n"

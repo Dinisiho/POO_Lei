@@ -22,16 +22,62 @@ class Transportador : public Maquina {
 public:
     explicit Transportador(char direcao);
     char obtemSimbolo() const override;
+
+private:
+    Item conteudo;
+    long long instanteEntrada = 0;
+    bool recebe(Item item, long long instante) override;
+    Item obtemSaida(long long instante) const override;
+    void removeSaida() override;
+    void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 
 class Refinaria : public Maquina {
 public:
     explicit Refinaria(char direcao);
+    void preparaInstante(Terreno& terreno, long long instante,
+                         std::mt19937& gerador, std::string& evento) override;
+private:
+    Item conteudo;
+    int progresso = 0;
+    long long instanteEntrada = 0;
+    long long instanteConclusao = 0;
+    bool pronta = false;
+    bool recebe(Item item, long long instante) override;
+    Item obtemSaida(long long instante) const override;
+    void removeSaida() override;
+    void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 
 class Oficina : public Maquina {
 public:
     explicit Oficina(char direcao);
+    void preparaInstante(Terreno& terreno, long long instante,
+                         std::mt19937& gerador, std::string& evento) override;
+    int obtemCustoMelhoria() const override;
+    void melhora() override;
+
+private:
+    struct Ingrediente {
+        Item::Tipo tipo;
+        int necessario;
+        int recebido;
+    };
+
+    Ingrediente receita[3];
+    int progresso = 0;
+    int melhorias = 0;
+    int kitsProntos = 0;
+    bool emProducao = false;
+    long long instanteInicio = 0;
+    long long instanteConclusao = 0;
+
+    int obtemDuracao() const;
+    bool receitaCompleta() const;
+    bool recebe(Item item, long long instante) override;
+    Item obtemSaida(long long instante) const override;
+    void removeSaida() override;
+    void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 
 class Lancador : public Maquina {

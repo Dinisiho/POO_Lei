@@ -17,12 +17,6 @@ private:
     std::string descricaoAjuda;
 };
 
-class ComandoMelhora : public ComandoPendente {
-public:
-    ComandoMelhora();
-    bool valida(const std::string& argumentos, std::ostream& erros) const override;
-};
-
 class ComandoContrata : public ComandoPendente {
 public:
     ComandoContrata();

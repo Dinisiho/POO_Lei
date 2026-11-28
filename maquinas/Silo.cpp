@@ -5,6 +5,20 @@
 
 Silo::Silo(char direcao) : Maquina("Silo", 'S', Settings::silo_custo, direcao) {}
 
+Silo::Silo(const Silo& outro)
+    : Maquina(outro), probabilidadePerda(outro.probabilidadePerda) {
+    try {
+        for (const No* no = outro.primeiro; no != nullptr; no = no->seguinte) {
+            recebe(no->item, no->instanteEntrada);
+        }
+    } catch (...) {
+        while (primeiro != nullptr) removeSaida();
+        throw;
+    }
+}
+
+Maquina* Silo::clone() const { return new Silo(*this); }
+
 Silo::~Silo() {
     while (primeiro != nullptr) removeSaida();
 }
@@ -36,8 +50,7 @@ void Silo::preparaInstante(Terreno&, long long instante,
                            std::mt19937& gerador, std::string& evento) {
     const Item item = obtemSaida(instante);
     if (!item.existe()) return;
-    std::uniform_int_distribution<int> sorteia(1, 100);
-    if (sorteia(gerador) > Settings::silo_prob_perda) return;
+    if (!perdeItem(probabilidadePerda, gerador)) return;
     evento = std::string("Perdeu ") + item.obtemNome();
     removeSaida();
 }
@@ -46,9 +59,20 @@ void Silo::descreveConteudo(std::ostream& saida, bool detalhe) const {
     saida << quantidade << " item(ns)";
     if (!detalhe && primeiro != nullptr) saida << ", mais antigo: " << primeiro->item.obtemNome();
     if (detalhe) {
-        saida << " | perda por instante: " << Settings::silo_prob_perda << '%';
+        saida << " | perda por instante: " << probabilidadePerda << '%';
         for (const No* no = primeiro; no != nullptr; no = no->seguinte) {
             saida << " | " << no->item.descricao();
         }
     }
+}
+
+int Silo::obtemCustoMelhoria() const {
+    return probabilidadePerda > 0 && Settings::silo_melhoria_reducao_prob > 0
+        ? Settings::silo_melhoria_custo : -1;
+}
+
+void Silo::melhora() {
+    if (obtemCustoMelhoria() < 0) return;
+    probabilidadePerda -= Settings::silo_melhoria_reducao_prob;
+    if (probabilidadePerda < 0) probabilidadePerda = 0;
 }

@@ -8,31 +8,53 @@ Perfuradora::Perfuradora(char direcao)
     : Maquina("Perfuradora", 'P', Settings::perfuradora_custo, direcao) {}
 
 void Perfuradora::preparaInstante(Terreno& terreno, long long instante,
-                                 std::mt19937&, std::string& evento) {
-    const int periodo = Settings::perfuradora_periodo;
-    if (pendente.existe() || periodo <= 0 || instante % periodo != 0) return;
-    pendente = terreno.extrai();
-    if (!pendente.existe()) return;
-    instanteExtracao = instante;
-    evento = std::string("Extraiu ") + pendente.obtemNome();
+                                 std::mt19937& gerador, std::string& evento) {
+    const int periodo = duracaoEfetiva(Settings::perfuradora_periodo);
+    if (progresso < periodo) ++progresso;
+    if (Settings::perfuradora_capacidade < 1 ||
+        int(pendentes.size()) >= Settings::perfuradora_capacidade) return;
+    if (progresso < periodo) return;
+    progresso = 0;
+    const Item item = terreno.extrai();
+    if (!item.existe()) return;
+    if (perdeItem(probabilidadePerda, gerador)) {
+        evento = "Perdeu " + item.obtemNome() + " na extracao";
+    } else {
+        pendentes.push_back({item, instante});
+        evento = "Extraiu " + item.obtemNome();
+    }
 }
 
 Item Perfuradora::obtemSaida(long long instante) const {
-    return instanteExtracao < instante ? pendente : Item();
+    if (pendentes.empty() || pendentes.front().instante >= instante) return {};
+    return pendentes.front().item;
 }
 
-void Perfuradora::removeSaida() { pendente = Item(); }
+void Perfuradora::removeSaida() { pendentes.erase(pendentes.begin()); }
 
 void Perfuradora::descreveConteudo(std::ostream& saida, bool detalhe) const {
-    saida << (pendente.existe() ? pendente.descricao() : "vazia");
-    if (detalhe) saida << " | periodo de extracao: " << Settings::perfuradora_periodo;
+    if (pendentes.empty()) saida << "vazia";
+    else {
+        saida << pendentes.front().item.descricao();
+        if (detalhe) {
+            for (std::size_t i = 1; i < pendentes.size(); ++i)
+                saida << " | " << pendentes[i].item.descricao();
+        } else if (pendentes.size() > 1) {
+            saida << " | total: " << pendentes.size();
+        }
+    }
+    if (detalhe) {
+        saida << " | perda: " << probabilidadePerda << '%'
+              << " | progresso: " << progresso << '/'
+              << duracaoEfetiva(Settings::perfuradora_periodo);
+    }
 }
 
 Transportador::Transportador(char direcao)
     : Maquina("Transportador", '>', Settings::transportador_custo, direcao) {}
 
 char Transportador::obtemSimbolo() const {
-    if (conteudo.existe()) return conteudo.obtemSimbolo();
+    if (!conteudo.empty()) return conteudo.front().item.obtemSimbolo();
     switch (obtemDirecao()) {
         case 'c': return '^';
         case 'b': return 'v';
@@ -54,21 +76,31 @@ Lancador::Lancador(char direcao)
     : Maquina("Lancador", 'L', Settings::lancador_custo, direcao) {}
 
 bool Transportador::recebe(Item item, long long instante) {
-    if (!item.existe() || conteudo.existe() || Settings::transportador_capacidade < 1)
-        return false;
-    conteudo = item;
-    instanteEntrada = instante;
+    if (!item.existe() || Settings::transportador_capacidade < 1 ||
+        int(conteudo.size()) >= Settings::transportador_capacidade) return false;
+    conteudo.push_back({item, instante});
     return true;
 }
 
 Item Transportador::obtemSaida(long long instante) const {
-    return instanteEntrada < instante ? conteudo : Item();
+    if (conteudo.empty() || conteudo.front().instante >= instante) return {};
+    return conteudo.front().item;
 }
 
-void Transportador::removeSaida() { conteudo = Item(); }
+void Transportador::removeSaida() { conteudo.erase(conteudo.begin()); }
 
-void Transportador::descreveConteudo(std::ostream& saida, bool) const {
-    saida << (conteudo.existe() ? conteudo.descricao() : "vazio");
+void Transportador::descreveConteudo(std::ostream& saida, bool detalhe) const {
+    if (conteudo.empty()) {
+        saida << "vazio";
+        return;
+    }
+    saida << conteudo.front().item.descricao();
+    if (detalhe) {
+        for (std::size_t i = 1; i < conteudo.size(); ++i)
+            saida << " | " << conteudo[i].item.descricao();
+    } else if (conteudo.size() > 1) {
+        saida << " | total: " << conteudo.size();
+    }
 }
 
 bool Refinaria::recebe(Item item, long long instante) {
@@ -84,7 +116,7 @@ void Refinaria::preparaInstante(Terreno&, long long instante,
                                 std::mt19937&, std::string& evento) {
     if (!conteudo.existe() || pronta || instante <= instanteEntrada) return;
     ++progresso;
-    if (progresso < Settings::refinaria_duracao) return;
+    if (progresso < duracaoEfetiva(Settings::refinaria_duracao)) return;
     conteudo = conteudo.refina();
     pronta = true;
     instanteConclusao = instante;
@@ -104,15 +136,14 @@ void Refinaria::removeSaida() {
 void Refinaria::descreveConteudo(std::ostream& saida, bool detalhe) const {
     saida << (conteudo.existe() ? conteudo.descricao() : "vazia");
     if (detalhe) saida << " | progresso: " << progresso << "/"
-                       << Settings::refinaria_duracao
+                       << duracaoEfetiva(Settings::refinaria_duracao)
                        << (pronta ? " | produto pronto" : "");
 }
 
 int Oficina::obtemDuracao() const {
     const int duracao = Settings::oficina_duracao -
                         melhorias * Settings::oficina_melhoria_reducao_duracao;
-    return duracao < Settings::maquina_duracao_minima
-        ? Settings::maquina_duracao_minima : duracao;
+    return duracaoEfetiva(duracao);
 }
 
 bool Oficina::receitaCompleta() const {
@@ -185,3 +216,73 @@ void Oficina::descreveConteudo(std::ostream& saida, bool detalhe) const {
         else saida << " | aguarda ingredientes";
     }
 }
+
+int Perfuradora::obtemCustoMelhoria() const {
+    return probabilidadePerda > 0 && Settings::perfuradora_melhoria_reducao_prob > 0
+        ? Settings::perfuradora_melhoria_custo : -1;
+}
+
+void Perfuradora::melhora() {
+    if (obtemCustoMelhoria() < 0) return;
+    probabilidadePerda -= Settings::perfuradora_melhoria_reducao_prob;
+    if (probabilidadePerda < 0) probabilidadePerda = 0;
+}
+
+bool Lancador::recebe(Item item, long long instante) {
+    if (!item.existe() || conteudo.existe()) return false;
+    conteudo = item;
+    instanteEntrada = instante;
+    return true;
+}
+
+void Lancador::preparaInstante(Terreno&, long long instante,
+                              std::mt19937& gerador, std::string& evento) {
+    const int duracao = duracaoEfetiva(Settings::lancador_recarga);
+    if (recarga < duracao) ++recarga;
+    if (recarga < duracao || !conteudo.existe() || instanteEntrada >= instante) return;
+    recarga = 0;
+    if (perdeItem(probabilidadePerda, gerador)) {
+        evento = "Perdeu " + conteudo.obtemNome() + " no lancamento";
+    } else {
+        envio = conteudo;
+        evento = "Enviou " + conteudo.obtemNome() + " (+" +
+                 std::to_string(conteudo.obtemValor()) + " creditos)";
+    }
+    conteudo = Item();
+}
+
+Item Lancador::recolheEnvio() {
+    const Item resultado = envio;
+    envio = Item();
+    return resultado;
+}
+
+int Lancador::obtemCustoMelhoria() const {
+    return probabilidadePerda > 0 && Settings::lancador_melhoria_reducao_prob > 0
+        ? Settings::lancador_melhoria_custo : -1;
+}
+
+void Lancador::melhora() {
+    if (obtemCustoMelhoria() < 0) return;
+    probabilidadePerda -= Settings::lancador_melhoria_reducao_prob;
+    if (probabilidadePerda < 0) probabilidadePerda = 0;
+}
+
+void Lancador::descreveConteudo(std::ostream& saida, bool detalhe) const {
+    saida << (conteudo.existe() ? conteudo.descricao() : "vazio");
+    if (detalhe) {
+        saida << " | perda: " << probabilidadePerda << '%'
+              << " | recarga: " << recarga << '/'
+              << duracaoEfetiva(Settings::lancador_recarga);
+    }
+}
+
+Maquina* Perfuradora::clone() const { return new Perfuradora(*this); }
+
+Maquina* Transportador::clone() const { return new Transportador(*this); }
+
+Maquina* Refinaria::clone() const { return new Refinaria(*this); }
+
+Maquina* Oficina::clone() const { return new Oficina(*this); }
+
+Maquina* Lancador::clone() const { return new Lancador(*this); }

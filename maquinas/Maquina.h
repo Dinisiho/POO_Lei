@@ -11,7 +11,7 @@ class Terreno;
 class Maquina {
 public:
     virtual ~Maquina() = default;
-    Maquina(const Maquina&) = delete;
+    virtual Maquina* clone() const = 0;
     Maquina& operator=(const Maquina&) = delete;
 
     static Maquina* cria(char tipo, char direcao);
@@ -22,6 +22,7 @@ public:
     // Custo negativo indica que nao existe uma melhoria disponivel.
     virtual int obtemCustoMelhoria() const;
     virtual void melhora();
+    virtual Item recolheEnvio();
     virtual char obtemSimbolo() const;
     void descreve(std::ostream& saida, bool detalhe) const;
 
@@ -32,9 +33,14 @@ public:
 
 protected:
     Maquina(const std::string& nome, char simbolo, int custo, char direcao);
+    Maquina(const Maquina& outra);
+    int duracaoEfetiva(int duracaoBase) const;
+    bool perdeItem(int probabilidade, std::mt19937& gerador) const;
     virtual void descreveConteudo(std::ostream& saida, bool detalhe) const;
 
 private:
+    friend class Fabrica;
+    int numeroEngenheiros = 0;
     std::string nome;
     char simbolo;
     int custo;

@@ -175,6 +175,25 @@ void Fabrica::criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]) {
     }
 }
 
+Fabrica::Fabrica(const Fabrica& outra)
+    : linhas(outra.linhas), colunas(outra.colunas), creditos(outra.creditos),
+      instante(outra.instante), numeroMaquinas(outra.numeroMaquinas),
+      eventos(outra.eventos), resumo(outra.resumo),
+      engenheiros(outra.engenheiros), envios(outra.envios) {
+    // A copia conserva os engenheiros, mas nunca as suas associacoes.
+    for (Engenheiro& engenheiro : engenheiros) engenheiro.liberta();
+    try {
+        for (int linha = 0; linha < linhas; ++linha) {
+            for (int coluna = 0; coluna < colunas; ++coluna) {
+                posicoes[linha][coluna] = new Posicao(*outra.posicoes[linha][coluna]);
+            }
+        }
+    } catch (...) {
+        libertaRecursos();
+        throw;
+    }
+}
+
 Fabrica::~Fabrica() {
     libertaRecursos();
 }
@@ -193,7 +212,11 @@ int Fabrica::obtemCreditos() const {
 
 long long Fabrica::obtemInstante() const { return instante; }
 int Fabrica::obtemNumeroMaquinas() const { return numeroMaquinas; }
+long long Fabrica::obtemEnvios(Item::Tipo tipo) const {
+    return Item(tipo).existe() ? envios[static_cast<int>(tipo)] : 0;
+}
 const std::vector<std::string>& Fabrica::obtemEventos() const { return eventos; }
+const Fabrica::ResumoInstante& Fabrica::obtemResumo() const { return resumo; }
 
 bool Fabrica::contem(int linha, int coluna) const {
     return linha >= 0 && linha < linhas && coluna >= 0 && coluna < colunas;
@@ -237,6 +260,7 @@ std::string Fabrica::compra(char tipo, int linha, int coluna, char direcao) {
     creditos -= maquina->obtemCusto();
     posicao.instalaMaquina(maquina);
     ++numeroMaquinas;
+    verificaSaldo();
     return "";
 }
 
@@ -252,6 +276,9 @@ std::string Fabrica::vende(int linha, int coluna) {
     const long long custo = maquina->obtemCusto();
     creditos += custo *
                 Settings::maquina_percentagem_venda / 100;
+    for (Engenheiro& engenheiro : engenheiros) {
+        if (engenheiro.obtemMaquina() == maquina) engenheiro.liberta();
+    }
     posicao.removeMaquina();
     --numeroMaquinas;
     return "";
@@ -280,18 +307,36 @@ void Fabrica::registaEvento(int linha, int coluna, const std::string& descricao)
 void Fabrica::avanca() {
     ++instante;
     eventos.clear();
+    resumo = ResumoInstante();
 
     // Todas as máquinas fazem primeiro o trabalho local.
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Posicao& posicao = obtemPosicao(linha, coluna);
             Maquina* maquina = posicao.obtemMaquina();
-            if (maquina == nullptr) continue;
+            if (maquina == nullptr) {
+                if (posicao.transformaDepositoEsgotado()) {
+                    ++resumo.depositosEsgotados;
+                    registaEvento(linha, coluna, "Deposito esgotado");
+                }
+                continue;
+            }
             std::string evento;
             maquina->preparaInstante(posicao.obtemTerreno(), instante, obtemGerador(), evento);
-            if (!evento.empty()) registaEvento(linha, coluna, evento);
+            if (!evento.empty()) {
+                ++resumo.operacoes;
+                registaEvento(linha, coluna, evento);
+            }
+            const Item enviado = maquina->recolheEnvio();
+            if (enviado.existe()) {
+                creditos += enviado.obtemValor();
+                ++resumo.envios;
+                resumo.creditosEnvios += enviado.obtemValor();
+                ++envios[static_cast<int>(enviado.obtemTipo())];
+            }
             if (posicao.transformaDepositoEsgotado()) {
-                registaEvento(linha, coluna, "Deposito esgotado");
+                ++resumo.depositosEsgotados;
+                    registaEvento(linha, coluna, "Deposito esgotado");
             }
         }
     }
@@ -316,12 +361,20 @@ void Fabrica::avanca() {
                 ? obtemPosicao(vizinhaLinha, vizinhaColuna).obtemMaquina() : nullptr;
             if (destino != nullptr && origem->tentaEntregar(*destino, instante)) {
                 const std::string vizinha{char('a' + vizinhaLinha), char('a' + vizinhaColuna)};
+                ++resumo.entregas;
                 registaEvento(linha, coluna, std::string("Entregou ") + item.obtemNome() + " a " + vizinha);
             } else {
+                ++resumo.bloqueios;
                 registaEvento(linha, coluna, std::string("Bloqueada com ") + item.obtemNome());
             }
         }
     }
+    const int salarios = static_cast<int>(engenheiros.size()) * Settings::engenheiro_salario;
+    if (salarios != 0) {
+        creditos -= salarios;
+        eventos.push_back("Salarios: -" + std::to_string(salarios) + " creditos");
+    }
+    verificaSaldo();
 }
 
 void Fabrica::libertaRecursos() {
@@ -339,9 +392,79 @@ std::string Fabrica::melhora(int linha, int coluna) {
     Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
     if (maquina == nullptr) return "A posicao nao tem maquina.";
     const int custo = maquina->obtemCustoMelhoria();
-    if (custo < 0) return "A maquina nao tem melhoria disponivel nesta versao.";
+    if (custo < 0) return "A maquina nao tem melhoria disponivel.";
     if (creditos < custo) return "Creditos insuficientes.";
     maquina->melhora();
     creditos -= custo;
+    verificaSaldo();
     return "";
+}
+
+const std::vector<Engenheiro>& Fabrica::obtemEngenheiros() const {
+    return engenheiros;
+}
+
+std::string Fabrica::localizaMaquina(const Maquina* maquina) const {
+    if (maquina == nullptr) return "";
+    for (int linha = 0; linha < linhas; ++linha) {
+        for (int coluna = 0; coluna < colunas; ++coluna) {
+            if (obtemPosicao(linha, coluna).obtemMaquina() == maquina) {
+                return {char('a' + linha), char('a' + coluna)};
+            }
+        }
+    }
+    return "";
+}
+
+void Fabrica::atualizaEngenheiros() {
+    for (int linha = 0; linha < linhas; ++linha) {
+        for (int coluna = 0; coluna < colunas; ++coluna) {
+            Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
+            if (maquina != nullptr) maquina->numeroEngenheiros = 0;
+        }
+    }
+    for (Engenheiro& engenheiro : engenheiros) {
+        Maquina* maquina = engenheiro.obtemMaquina();
+        if (maquina != nullptr) ++maquina->numeroEngenheiros;
+    }
+}
+
+void Fabrica::verificaSaldo() {
+    if (creditos > 0 || engenheiros.empty()) return;
+    engenheiros.clear();
+    atualizaEngenheiros();
+    eventos.push_back("Todos os engenheiros abandonaram a fabrica");
+}
+
+std::string Fabrica::contrata(const std::string& nome) {
+    if (nome.empty()) return "Nome de engenheiro invalido.";
+    if (creditos < Settings::engenheiro_custo_contratacao)
+        return "Creditos insuficientes.";
+    engenheiros.emplace_back(nome);
+    creditos -= Settings::engenheiro_custo_contratacao;
+    verificaSaldo();
+    return "";
+}
+
+std::string Fabrica::atribui(int id, int linha, int coluna) {
+    if (!contem(linha, coluna)) return "Posicao fora da fabrica.";
+    Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
+    if (maquina == nullptr) return "A posicao nao tem maquina.";
+    for (Engenheiro& engenheiro : engenheiros) {
+        if (engenheiro.obtemId() != id) continue;
+        engenheiro.atribui(maquina);
+        atualizaEngenheiros();
+        return "";
+    }
+    return "Engenheiro inexistente.";
+}
+
+std::string Fabrica::despede(int id) {
+    for (auto it = engenheiros.begin(); it != engenheiros.end(); ++it) {
+        if (it->obtemId() != id) continue;
+        engenheiros.erase(it);
+        atualizaEngenheiros();
+        return "";
+    }
+    return "Engenheiro inexistente.";
 }

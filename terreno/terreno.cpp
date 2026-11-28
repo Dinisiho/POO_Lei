@@ -62,3 +62,9 @@ std::string Deposito::descricao() const {
     }
     return "Deposito de " + recurso + " (" + std::to_string(qRestante) + " unidades)";
 }
+
+Terreno* Solo::clone() const { return new Solo(*this); }
+
+Terreno* Cratera::clone() const { return new Cratera(*this); }
+
+Terreno* Deposito::clone() const { return new Deposito(*this); }

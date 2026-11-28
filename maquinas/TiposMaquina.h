@@ -2,16 +2,26 @@
 #define TIPOS_MAQUINA_H
 
 #include "Maquina.h"
+#include "../settings/Settings.h"
+#include <vector>
 
 class Perfuradora : public Maquina {
 public:
     explicit Perfuradora(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 
 private:
-    Item pendente;
-    long long instanteExtracao = 0;
+    int obtemCustoMelhoria() const override;
+    void melhora() override;
+    int probabilidadePerda = Settings::perfuradora_prob_perda;
+    int progresso = 0;
+    struct Entrada {
+        Item item;
+        long long instante;
+    };
+    std::vector<Entrada> pendentes;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
     Item obtemSaida(long long instante) const override;
@@ -21,11 +31,15 @@ private:
 class Transportador : public Maquina {
 public:
     explicit Transportador(char direcao);
+    Maquina* clone() const override;
     char obtemSimbolo() const override;
 
 private:
-    Item conteudo;
-    long long instanteEntrada = 0;
+    struct Entrada {
+        Item item;
+        long long instante;
+    };
+    std::vector<Entrada> conteudo;
     bool recebe(Item item, long long instante) override;
     Item obtemSaida(long long instante) const override;
     void removeSaida() override;
@@ -35,6 +49,7 @@ private:
 class Refinaria : public Maquina {
 public:
     explicit Refinaria(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
 private:
@@ -52,6 +67,7 @@ private:
 class Oficina : public Maquina {
 public:
     explicit Oficina(char direcao);
+    Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
     int obtemCustoMelhoria() const override;
@@ -83,6 +99,22 @@ private:
 class Lancador : public Maquina {
 public:
     explicit Lancador(char direcao);
+    Maquina* clone() const override;
+    void preparaInstante(Terreno& terreno, long long instante,
+                         std::mt19937& gerador, std::string& evento) override;
+    Item recolheEnvio() override;
+    int obtemCustoMelhoria() const override;
+    void melhora() override;
+
+private:
+    Item conteudo;
+    Item envio;
+    int recarga = 0;
+    int probabilidadePerda = Settings::lancador_prob_perda;
+    long long instanteEntrada = 0;
+
+    bool recebe(Item item, long long instante) override;
+    void descreveConteudo(std::ostream& saida, bool detalhe) const override;
 };
 
 #endif

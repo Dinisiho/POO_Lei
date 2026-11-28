@@ -6,6 +6,7 @@
 #include <iosfwd>
 #include <string>
 #include <vector>
+#include <map>
 
 class Comando;
 class Fabrica;
@@ -28,6 +29,8 @@ public:
     void consultaPosicoes(int linha, int coluna, int raio, std::ostream& saida) const;
     void mostraFabrica(std::ostream& saida) const;
 
+    void grava(const std::string& nome, std::ostream& saida);
+    void recupera(const std::string& nome, std::ostream& saida);
     void termina();
     bool terminou() const;
 
@@ -41,6 +44,7 @@ private:
     std::vector<Comando*> comandos;
     std::vector<FicheiroComandos> ficheirosEmExecucao;
     Fabrica* fabrica;
+    std::map<std::string, Fabrica*> salvaguardas;
     bool terminar;
 
     const Comando* procuraComando(const std::string& nome) const;

@@ -195,7 +195,7 @@ void ComandoMelhora::ajuda(std::ostream& saida) const {
     saida << "melhora <lc>\n"
           << "  lc: posicao de duas letras minusculas.\n"
           << "  Melhora a maquina e desconta o custo definido em Settings.\n"
-          << "  Nesta versao, esta disponivel a reducao da duracao da oficina.\n"
+          << "  Reduz a perda na perfuradora, silo e lancador, ou a duracao da oficina.\n"
           << "  Falha sem fabrica, maquina, saldo ou melhoria disponivel.\n"
           << "  Exemplo: melhora hi\n";
 }

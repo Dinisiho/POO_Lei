@@ -11,6 +11,8 @@ add_executable(TrabalhoPOO
         ecra/Ecra.cpp
         fabrica/Fabrica.h
         fabrica/Fabrica.cpp
+        engenheiros/Engenheiro.h
+        engenheiros/Engenheiro.cpp
         terreno/terreno.cpp
         terreno/terreno.h
         posicao/Posicao.cpp
@@ -26,8 +28,8 @@ add_executable(TrabalhoPOO
         comandos/ComandosGerais.cpp
         comandos/ComandosFabrica.h
         comandos/ComandosFabrica.cpp
-        comandos/ComandosPendentes.h
-        comandos/ComandosPendentes.cpp
+        comandos/ComandosGestao.h
+        comandos/ComandosGestao.cpp
         comandos/ComandosSimulacao.h
         comandos/ComandosSimulacao.cpp
         itens/Item.h

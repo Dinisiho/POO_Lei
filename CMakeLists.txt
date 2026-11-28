@@ -11,6 +11,8 @@ add_executable(TrabalhoPOO
         ecra/Ecra.cpp
         fabrica/Fabrica.h
         fabrica/Fabrica.cpp
+        engenheiros/Engenheiro.h
+        engenheiros/Engenheiro.cpp
         terreno/terreno.cpp
         terreno/terreno.h
         posicao/Posicao.cpp

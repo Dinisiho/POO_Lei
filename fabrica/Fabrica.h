@@ -3,11 +3,13 @@
 
 #include "../settings/Settings.h"
 #include "../itens/Item.h"
+#include "../engenheiros/Engenheiro.h"
 #include <array>
 #include <string>
 #include <vector>
 
 class Posicao;
+class Maquina;
 
 class Fabrica {
 public:
@@ -24,6 +26,8 @@ public:
     long long obtemInstante() const;
     int obtemNumeroMaquinas() const;
     long long obtemEnvios(Item::Tipo tipo) const;
+    const std::vector<Engenheiro>& obtemEngenheiros() const;
+    std::string localizaMaquina(const Maquina* maquina) const;
     const std::vector<std::string>& obtemEventos() const;
     bool contem(int linha, int coluna) const;
 
@@ -35,6 +39,9 @@ public:
     std::string vende(int linha, int coluna);
     std::string roda(int linha, int coluna, char direcao);
     std::string melhora(int linha, int coluna);
+    std::string contrata(const std::string& nome);
+    std::string atribui(int id, int linha, int coluna);
+    std::string despede(int id);
     void avanca();
 
 private:
@@ -44,6 +51,7 @@ private:
     long long instante = 0;
     int numeroMaquinas = 0;
     std::vector<std::string> eventos;
+    std::vector<Engenheiro> engenheiros;
     std::array<long long, static_cast<int>(Item::Tipo::Total)> envios{};
 
     Posicao* posicoes[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
@@ -52,6 +60,8 @@ private:
     void validaDimensoes() const;
     void criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]);
     void libertaRecursos();
+    void atualizaEngenheiros();
+    void verificaSaldo();
 };
 
 #endif

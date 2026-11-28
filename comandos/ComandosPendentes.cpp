@@ -1,5 +1,6 @@
 #include "ComandosPendentes.h"
 #include "Interpretador.h"
+#include "../fabrica/Fabrica.h"
 
 #include <ostream>
 #include <string>
@@ -102,3 +103,39 @@ bool ComandoRecupera::valida(const std::string& argumentos, std::ostream& erros)
 }
 
 
+
+namespace {
+    void apresentaGestao(Interpretador& interpretador, const std::string& erro,
+                         const std::string& mensagem, std::ostream& saida) {
+        if (!erro.empty()) {
+            saida << "Erro: " << erro << '\n';
+            return;
+        }
+        saida << mensagem << '\n';
+        interpretador.mostraFabrica(saida);
+    }
+}
+
+void ComandoContrata::executa(Interpretador& interpretador, const std::string& argumentos,
+                              std::ostream& saida) const {
+    const std::string erro = interpretador.obtemFabrica().contrata(separa(argumentos)[0]);
+    apresentaGestao(interpretador, erro, "Engenheiro contratado.", saida);
+}
+
+void ComandoAtribui::executa(Interpretador& interpretador, const std::string& argumentos,
+                             std::ostream& saida) const {
+    const std::vector<std::string> p = separa(argumentos);
+    int id = 0;
+    numeroInteiro(p[0], id);
+    const std::string erro = interpretador.obtemFabrica().atribui(
+        id, p[1][0] - 'a', p[1][1] - 'a');
+    apresentaGestao(interpretador, erro, "Engenheiro atribuido.", saida);
+}
+
+void ComandoDespede::executa(Interpretador& interpretador, const std::string& argumentos,
+                             std::ostream& saida) const {
+    int id = 0;
+    numeroInteiro(separa(argumentos)[0], id);
+    const std::string erro = interpretador.obtemFabrica().despede(id);
+    apresentaGestao(interpretador, erro, "Engenheiro despedido.", saida);
+}

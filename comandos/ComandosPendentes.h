@@ -20,18 +20,27 @@ private:
 class ComandoContrata : public ComandoPendente {
 public:
     ComandoContrata();
+    bool estaPendente() const override { return false; }
+    void executa(Interpretador& interpretador, const std::string& argumentos,
+                 std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
 class ComandoAtribui : public ComandoPendente {
 public:
     ComandoAtribui();
+    bool estaPendente() const override { return false; }
+    void executa(Interpretador& interpretador, const std::string& argumentos,
+                 std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
 class ComandoDespede : public ComandoPendente {
 public:
     ComandoDespede();
+    bool estaPendente() const override { return false; }
+    void executa(Interpretador& interpretador, const std::string& argumentos,
+                 std::ostream& saida) const override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 

@@ -58,15 +58,22 @@ void VistaFabrica::desenha(const Fabrica& fabrica, Ecra& ecra) const {
     ecra.escreve(4, texto, ("Engenheiros: " + std::to_string(fabrica.obtemEngenheiros().size())).substr(0, larguraTexto));
     ecra.escreve(6, texto, std::string("No ultimo instante:").substr(0, larguraTexto));
 
+    const Fabrica::ResumoInstante& resumo = fabrica.obtemResumo();
+    ecra.escreve(7, texto, ("Operacoes: " + std::to_string(resumo.operacoes) +
+        " | Entregas: " + std::to_string(resumo.entregas)).substr(0, larguraTexto));
+    ecra.escreve(8, texto, ("Bloqueios: " + std::to_string(resumo.bloqueios) +
+        " | Depositos esgotados: " + std::to_string(resumo.depositosEsgotados)).substr(0, larguraTexto));
+    ecra.escreve(9, texto, ("Envios: " + std::to_string(resumo.envios) +
+        " (+" + std::to_string(resumo.creditosEnvios) + " creditos)").substr(0, larguraTexto));
     const std::vector<std::string>& eventos = fabrica.obtemEventos();
-    if (eventos.empty()) ecra.escreve(7, texto, std::string("Sem eventos").substr(0, larguraTexto));
-    const std::size_t limite = eventos.size() > 5 ? 4 : eventos.size();
-    for (std::size_t i = 0; i < limite; ++i) {
-        ecra.escreve(7 + static_cast<int>(i), texto, eventos[i].substr(0, larguraTexto));
-    }
-    if (eventos.size() > limite) {
-        const std::string restantes = "+ " + std::to_string(eventos.size() - limite) + " eventos (estado)";
-        ecra.escreve(11, texto, restantes.substr(0, larguraTexto));
+    if (eventos.empty()) {
+        ecra.escreve(10, texto, std::string("Sem eventos").substr(0, larguraTexto));
+    } else {
+        ecra.escreve(10, texto, eventos.front().substr(0, larguraTexto));
+        if (eventos.size() > 1) {
+            ecra.escreve(11, texto, ("+ " + std::to_string(eventos.size() - 1) +
+                " eventos (estado)").substr(0, larguraTexto));
+        }
     }
 }
 

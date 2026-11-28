@@ -119,8 +119,8 @@ class TestesProducao(unittest.TestCase):
             "avanca 4", "lposicao aa 4", "avanca 2", "estado",
         ])
         self.assertIn("aa: Deposito de minerio de ferro", out)
-        self.assertIn("ab: Solo | Transportador | direcao: d | Minerio de ferro", out)
-        self.assertIn("ac: Solo | Transportador | direcao: d | Minerio de ferro", out)
+        self.assertIn("ab: Solo | Transportador | direcao: d | custo de compra: 5 | Minerio de ferro", out)
+        self.assertIn("ac: Solo | Transportador | direcao: d | custo de compra: 5 | Minerio de ferro", out)
         self.assertIn("ad: Solo | Refinaria | direcao: d | custo de compra: 150 | Minerio de ferro", out)
         self.assertIn("progresso: 4/4 | produto pronto", out)
         self.assertIn("Placa de ferro: 1", out)

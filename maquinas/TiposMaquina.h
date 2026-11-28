@@ -3,6 +3,7 @@
 
 #include "Maquina.h"
 #include "../settings/Settings.h"
+#include <vector>
 
 class Perfuradora : public Maquina {
 public:
@@ -16,8 +17,11 @@ private:
     void melhora() override;
     int probabilidadePerda = Settings::perfuradora_prob_perda;
     int progresso = 0;
-    Item pendente;
-    long long instanteExtracao = 0;
+    struct Entrada {
+        Item item;
+        long long instante;
+    };
+    std::vector<Entrada> pendentes;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
     Item obtemSaida(long long instante) const override;
@@ -31,8 +35,11 @@ public:
     char obtemSimbolo() const override;
 
 private:
-    Item conteudo;
-    long long instanteEntrada = 0;
+    struct Entrada {
+        Item item;
+        long long instante;
+    };
+    std::vector<Entrada> conteudo;
     bool recebe(Item item, long long instante) override;
     Item obtemSaida(long long instante) const override;
     void removeSaida() override;

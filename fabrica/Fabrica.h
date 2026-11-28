@@ -13,6 +13,15 @@ class Maquina;
 
 class Fabrica {
 public:
+    struct ResumoInstante {
+        int operacoes = 0;
+        int entregas = 0;
+        int bloqueios = 0;
+        int depositosEsgotados = 0;
+        int envios = 0;
+        int creditosEnvios = 0;
+    };
+
     Fabrica(int nLinhas, int nColunas);
     explicit Fabrica(const std::string& caminhoMapa);
     ~Fabrica();
@@ -29,6 +38,7 @@ public:
     const std::vector<Engenheiro>& obtemEngenheiros() const;
     std::string localizaMaquina(const Maquina* maquina) const;
     const std::vector<std::string>& obtemEventos() const;
+    const ResumoInstante& obtemResumo() const;
     bool contem(int linha, int coluna) const;
 
     Posicao& obtemPosicao(int linha, int coluna);
@@ -51,6 +61,7 @@ private:
     long long instante = 0;
     int numeroMaquinas = 0;
     std::vector<std::string> eventos;
+    ResumoInstante resumo;
     std::vector<Engenheiro> engenheiros;
     std::array<long long, static_cast<int>(Item::Tipo::Total)> envios{};
 

@@ -9,28 +9,38 @@ Perfuradora::Perfuradora(char direcao)
 
 void Perfuradora::preparaInstante(Terreno& terreno, long long instante,
                                  std::mt19937& gerador, std::string& evento) {
-    if (pendente.existe() || Settings::perfuradora_capacidade < 1) return;
+    if (Settings::perfuradora_capacidade < 1 ||
+        int(pendentes.size()) >= Settings::perfuradora_capacidade) return;
     if (++progresso < duracaoEfetiva(Settings::perfuradora_periodo)) return;
     progresso = 0;
-    pendente = terreno.extrai();
-    if (!pendente.existe()) return;
-    instanteExtracao = instante;
+    const Item item = terreno.extrai();
+    if (!item.existe()) return;
     if (perdeItem(probabilidadePerda, gerador)) {
-        evento = "Perdeu " + pendente.obtemNome() + " na extracao";
-        pendente = Item();
+        evento = "Perdeu " + item.obtemNome() + " na extracao";
     } else {
-        evento = "Extraiu " + pendente.obtemNome();
+        pendentes.push_back({item, instante});
+        evento = "Extraiu " + item.obtemNome();
     }
 }
 
 Item Perfuradora::obtemSaida(long long instante) const {
-    return instanteExtracao < instante ? pendente : Item();
+    if (pendentes.empty() || pendentes.front().instante >= instante) return {};
+    return pendentes.front().item;
 }
 
-void Perfuradora::removeSaida() { pendente = Item(); }
+void Perfuradora::removeSaida() { pendentes.erase(pendentes.begin()); }
 
 void Perfuradora::descreveConteudo(std::ostream& saida, bool detalhe) const {
-    saida << (pendente.existe() ? pendente.descricao() : "vazia");
+    if (pendentes.empty()) saida << "vazia";
+    else {
+        saida << pendentes.front().item.descricao();
+        if (detalhe) {
+            for (std::size_t i = 1; i < pendentes.size(); ++i)
+                saida << " | " << pendentes[i].item.descricao();
+        } else if (pendentes.size() > 1) {
+            saida << " | total: " << pendentes.size();
+        }
+    }
     if (detalhe) {
         saida << " | perda: " << probabilidadePerda << '%'
               << " | progresso: " << progresso << '/'
@@ -42,7 +52,7 @@ Transportador::Transportador(char direcao)
     : Maquina("Transportador", '>', Settings::transportador_custo, direcao) {}
 
 char Transportador::obtemSimbolo() const {
-    if (conteudo.existe()) return conteudo.obtemSimbolo();
+    if (!conteudo.empty()) return conteudo.front().item.obtemSimbolo();
     switch (obtemDirecao()) {
         case 'c': return '^';
         case 'b': return 'v';
@@ -64,21 +74,31 @@ Lancador::Lancador(char direcao)
     : Maquina("Lancador", 'L', Settings::lancador_custo, direcao) {}
 
 bool Transportador::recebe(Item item, long long instante) {
-    if (!item.existe() || conteudo.existe() || Settings::transportador_capacidade < 1)
-        return false;
-    conteudo = item;
-    instanteEntrada = instante;
+    if (!item.existe() || Settings::transportador_capacidade < 1 ||
+        int(conteudo.size()) >= Settings::transportador_capacidade) return false;
+    conteudo.push_back({item, instante});
     return true;
 }
 
 Item Transportador::obtemSaida(long long instante) const {
-    return instanteEntrada < instante ? conteudo : Item();
+    if (conteudo.empty() || conteudo.front().instante >= instante) return {};
+    return conteudo.front().item;
 }
 
-void Transportador::removeSaida() { conteudo = Item(); }
+void Transportador::removeSaida() { conteudo.erase(conteudo.begin()); }
 
-void Transportador::descreveConteudo(std::ostream& saida, bool) const {
-    saida << (conteudo.existe() ? conteudo.descricao() : "vazio");
+void Transportador::descreveConteudo(std::ostream& saida, bool detalhe) const {
+    if (conteudo.empty()) {
+        saida << "vazio";
+        return;
+    }
+    saida << conteudo.front().item.descricao();
+    if (detalhe) {
+        for (std::size_t i = 1; i < conteudo.size(); ++i)
+            saida << " | " << conteudo[i].item.descricao();
+    } else if (conteudo.size() > 1) {
+        saida << " | total: " << conteudo.size();
+    }
 }
 
 bool Refinaria::recebe(Item item, long long instante) {

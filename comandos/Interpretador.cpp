@@ -11,6 +11,7 @@
 #include "../vista/VistaFabrica.h"
 
 #include <ostream>
+#include <filesystem>
 #include <sstream>
 #include <utility>
 
@@ -85,8 +86,14 @@ void Interpretador::processaLinha(const std::string& linha, std::ostream& saida)
 
 void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& saida) {
     for (const FicheiroComandos& ativo : ficheirosEmExecucao) {
-        if (ativo.caminho == caminho) {
+        std::error_code erro;
+        const bool mesmoFicheiro = std::filesystem::equivalent(ativo.caminho, caminho, erro);
+        if (ativo.caminho == caminho || mesmoFicheiro) {
             saida << "Erro: execucao recursiva do mesmo ficheiro: " << caminho << "\n";
+            return;
+        }
+        if (erro) {
+            saida << "Erro: nao foi possivel verificar o ficheiro '" << caminho << "'.\n";
             return;
         }
     }

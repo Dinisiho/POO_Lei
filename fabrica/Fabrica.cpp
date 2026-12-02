@@ -278,6 +278,7 @@ std::string Fabrica::vende(int linha, int coluna) {
         return "A posicao nao tem maquina.";
     }
     const long long custo = maquina->obtemCusto();
+    // O saldo usa creditos inteiros: a divisao descarta a parte fracionaria da venda.
     creditos += custo *
                 Settings::maquina_percentagem_venda / 100;
     for (Engenheiro& engenheiro : engenheiros) {
@@ -313,7 +314,7 @@ void Fabrica::avanca() {
     eventos.clear();
     resumo = ResumoInstante();
 
-    // Todas as máquinas fazem primeiro o trabalho local.
+    // Todas as m�quinas fazem primeiro o trabalho local.
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Posicao& posicao = obtemPosicao(linha, coluna);
@@ -345,7 +346,7 @@ void Fabrica::avanca() {
         }
     }
 
-    // Só saem itens que já estavam na origem antes deste instante.
+    // S� saem itens que j� estavam na origem antes deste instante.
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
             Maquina* origem = obtemPosicao(linha, coluna).obtemMaquina();

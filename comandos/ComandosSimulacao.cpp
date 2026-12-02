@@ -72,6 +72,7 @@ void ComandoVende::ajuda(std::ostream& saida) const {
     saida << "vende <lc>\n"
           << "  lc: duas letras (linha e coluna).\n"
           << "  Remove a maquina e os seus itens e devolve a percentagem do custo de Settings.\n"
+          << "  O valor devolvido e arredondado por defeito para creditos inteiros.\n"
           << "  Falha sem fabrica, com posicao fora do mapa ou sem maquina nessa posicao.\n"
           << "  Exemplo: vende ce\n";
 }

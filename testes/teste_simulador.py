@@ -30,6 +30,25 @@ def simula(mapa, comandos, extras=None):
 
 @unittest.skipUnless(PERFIL == "normal", "perfil normal")
 class TestesBase(unittest.TestCase):
+    def test_recursao_por_caminho_equivalente(self):
+        out = simula("1 1\n.\n", [
+            "carrega mapa.txt", "executa ordens.txt", "estado",
+            "executa ./ordens.txt", "estado",
+        ], {"ordens.txt": "executa ./ordens.txt\navanca\n"})
+        self.assertEqual(out.count("Erro: execucao recursiva"), 2)
+        self.assertIn("Instante: 1\nCreditos: 1000", out)
+        self.assertIn("Instante: 2\nCreditos: 1000", out)
+        self.assertNotIn("Instante: 3\nCreditos:", out)
+
+    def test_execucao_aninhada_recupera_apos_ficheiro_inexistente(self):
+        out = simula("1 1\n.\n", [
+            "carrega mapa.txt", "executa a.txt", "estado",
+        ], {"a.txt": "executa inexistente.txt\nexecuta b.txt\navanca\n",
+            "b.txt": "executa ./a.txt\navanca\n"})
+        self.assertIn("inexistente.txt", out)
+        self.assertEqual(out.count("Erro: execucao recursiva"), 1)
+        self.assertIn("Instante: 2\nCreditos: 1000", out)
+
     def test_comandos_e_validacoes(self):
         out = simula("2 3\n.#%\n...\n", [
             "ajuda", "compra p aa d", "fabrica 1 1", "carrega mau.txt",

@@ -1,6 +1,8 @@
 #include "Item.h"
 #include "TiposItem.h"
 
+#include <map>
+
 Item::Item(Tipo tipo, const std::string& nome, char simbolo, int valor)
     : tipo(tipo), nome(nome), simbolo(simbolo), valor(valor) {}
 
@@ -17,14 +19,19 @@ bool Item::materiaPrima() const { return false; }
 Item* Item::transformaEm() const { return nullptr; }
 
 Item* Item::cria(Tipo tipo) {
-    switch (tipo) {
-        case Tipo::Ferro: return new MinerioFerro();
-        case Tipo::Silicio: return new SilicioBruto();
-        case Tipo::Gelo: return new Gelo();
-        case Tipo::Placa: return new PlacaFerro();
-        case Tipo::SilicioPuro: return new SilicioPuro();
-        case Tipo::Agua: return new Agua();
-        case Tipo::Kit: return new KitHabitat();
-        default: return nullptr;
-    }
+    static const MinerioFerro ferro;
+    static const SilicioBruto silicio;
+    static const Gelo gelo;
+    static const PlacaFerro placa;
+    static const SilicioPuro silicioPuro;
+    static const Agua agua;
+    static const KitHabitat kit;
+    static const std::map<Tipo, const Item*> prototipos{
+        {Tipo::Ferro, &ferro}, {Tipo::Silicio, &silicio}, {Tipo::Gelo, &gelo},
+        {Tipo::Placa, &placa}, {Tipo::SilicioPuro, &silicioPuro},
+        {Tipo::Agua, &agua}, {Tipo::Kit, &kit},
+    };
+
+    const std::map<Tipo, const Item*>::const_iterator it = prototipos.find(tipo);
+    return it != prototipos.end() ? it->second->clone() : nullptr;
 }

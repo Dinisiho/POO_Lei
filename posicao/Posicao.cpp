@@ -2,20 +2,8 @@
 #include "../maquinas/Maquina.h"
 #include "../terreno/terreno.h"
 
-namespace {
-    Terreno* criaTerreno(char tipo, int quantidade) {
-        switch (tipo) {
-            case '#': return new Cratera();
-            case '%':
-            case '$':
-            case '~': return new Deposito(tipo, quantidade);
-            default: return new Solo();
-        }
-    }
-}
-
 Posicao::Posicao(char tipoTerreno, int quantidade)
-    : terreno(criaTerreno(tipoTerreno, quantidade)) {}
+    : terreno(Terreno::cria(tipoTerreno, quantidade)) {}
 
 Posicao::Posicao(const Posicao& outra)
     : terreno(outra.terreno->clone()) {

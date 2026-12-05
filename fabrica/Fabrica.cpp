@@ -356,12 +356,7 @@ void Fabrica::avanca() {
 
             int vizinhaLinha = linha;
             int vizinhaColuna = coluna;
-            switch (origem->obtemDirecao()) {
-                case 'c': --vizinhaLinha; break;
-                case 'b': ++vizinhaLinha; break;
-                case 'e': --vizinhaColuna; break;
-                case 'd': ++vizinhaColuna; break;
-            }
+            origem->deslocaParaSaida(vizinhaLinha, vizinhaColuna);
             Maquina* destino = contem(vizinhaLinha, vizinhaColuna)
                 ? obtemPosicao(vizinhaLinha, vizinhaColuna).obtemMaquina() : nullptr;
             if (destino != nullptr && origem->tentaEntregar(*destino, instante)) {

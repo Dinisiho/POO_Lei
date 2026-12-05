@@ -55,12 +55,7 @@ Transportador::Transportador(char direcao)
 
 char Transportador::obtemSimbolo() const {
     if (!conteudo.empty()) return conteudo.front().item->obtemSimbolo();
-    switch (obtemDirecao()) {
-        case 'c': return '^';
-        case 'b': return 'v';
-        case 'e': return '<';
-        default: return '>';
-    }
+    return obtemSetaDirecao();
 }
 
 Refinaria::Refinaria(char direcao)

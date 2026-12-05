@@ -1,5 +1,31 @@
 #include "terreno.h"
 
+namespace {
+    struct Recurso {
+        char simbolo;
+        Item::Tipo tipo;
+        const char* nome;
+    };
+
+    const Recurso* procuraRecurso(char simbolo) {
+        static const Recurso recursos[] = {
+            {'%', Item::Tipo::Ferro, "minerio de ferro"},
+            {'$', Item::Tipo::Silicio, "silicio bruto"},
+            {'~', Item::Tipo::Gelo, "gelo"},
+        };
+        for (const Recurso& recurso : recursos) {
+            if (recurso.simbolo == simbolo) return &recurso;
+        }
+        return nullptr;
+    }
+}
+
+Terreno* Terreno::cria(char tipo, int quantidade) {
+    if (tipo == '#') return new Cratera();
+    if (procuraRecurso(tipo) != nullptr) return new Deposito(tipo, quantidade);
+    return new Solo();
+}
+
 bool Terreno::permiteMaquina() const { return true; }
 ItemGuardado Terreno::extrai() { return {}; }
 bool Terreno::esgotado() const { return false; }
@@ -35,32 +61,19 @@ int Deposito::obtemQuantidade() const {
 
 ItemGuardado Deposito::extrai() {
     if (esgotado()) return {};
-    Item::Tipo tipo;
-    switch (tipoRecurso) {
-        case '%': tipo = Item::Tipo::Ferro; break;
-        case '$': tipo = Item::Tipo::Silicio; break;
-        case '~': tipo = Item::Tipo::Gelo; break;
-        default: return {};
-    }
+    const Recurso* recurso = procuraRecurso(tipoRecurso);
+    if (recurso == nullptr) return {};
+    ItemGuardado item(recurso->tipo);
     --qRestante;
-    return ItemGuardado(tipo);
+    return item;
 }
 
 bool Deposito::esgotado() const { return qRestante <= 0; }
 
 std::string Deposito::descricao() const {
-    std::string recurso;
-    switch (tipoRecurso) {
-        case '%': recurso = "minerio de ferro";
-            break;
-        case '$': recurso = "silicio bruto";
-            break;
-        case '~': recurso = "gelo";
-            break;
-        default: recurso = "desconhecido";
-            break;
-    }
-    return "Deposito de " + recurso + " (" + std::to_string(qRestante) + " unidades)";
+    const Recurso* recurso = procuraRecurso(tipoRecurso);
+    const std::string nome = recurso != nullptr ? recurso->nome : "desconhecido";
+    return "Deposito de " + nome + " (" + std::to_string(qRestante) + " unidades)";
 }
 
 Terreno* Solo::clone() const { return new Solo(*this); }

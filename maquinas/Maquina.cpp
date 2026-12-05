@@ -3,7 +3,30 @@
 #include "TiposMaquina.h"
 #include "../settings/Settings.h"
 
+#include <map>
 #include <ostream>
+
+namespace {
+    struct Direcao {
+        char codigo;
+        int deltaLinha;
+        int deltaColuna;
+        char seta;
+    };
+
+    const Direcao* procuraDirecao(char codigo) {
+        static const Direcao direcoes[] = {
+            {'c', -1, 0, '^'},
+            {'b', 1, 0, 'v'},
+            {'e', 0, -1, '<'},
+            {'d', 0, 1, '>'},
+        };
+        for (const Direcao& direcao : direcoes) {
+            if (direcao.codigo == codigo) return &direcao;
+        }
+        return nullptr;
+    }
+}
 
 Maquina::Maquina(const std::string& nome, char simbolo, int custo, char direcao)
     : nome(nome), simbolo(simbolo), custo(custo), direcao(direcao) {}
@@ -14,22 +37,43 @@ Maquina::Maquina(const Maquina& outra)
 
 Maquina* Maquina::cria(char tipo, char direcao) {
     if (!direcaoValida(direcao)) return nullptr;
-    switch (tipo) {
-        case 'p': return new Perfuradora(direcao);
-        case 't': return new Transportador(direcao);
-        case 'r': return new Refinaria(direcao);
-        case 'o': return new Oficina(direcao);
-        case 's': return new Silo(direcao);
-        case 'l': return new Lancador(direcao);
-        default: return nullptr;
-    }
+
+    // Os prototipos fornecem o estado inicial de cada tipo.
+    static const Perfuradora perfuradora('d');
+    static const Transportador transportador('d');
+    static const Refinaria refinaria('d');
+    static const Oficina oficina('d');
+    static const Silo silo('d');
+    static const Lancador lancador('d');
+    static const std::map<char, const Maquina*> prototipos{
+        {'p', &perfuradora}, {'t', &transportador}, {'r', &refinaria},
+        {'o', &oficina}, {'s', &silo}, {'l', &lancador},
+    };
+
+    const std::map<char, const Maquina*>::const_iterator it = prototipos.find(tipo);
+    if (it == prototipos.end()) return nullptr;
+    Maquina* maquina = it->second->clone();
+    maquina->roda(direcao);
+    return maquina;
 }
 
 bool Maquina::direcaoValida(char direcao) {
-    return direcao == 'c' || direcao == 'b' || direcao == 'e' || direcao == 'd';
+    return procuraDirecao(direcao) != nullptr;
 }
 
 char Maquina::obtemDirecao() const { return direcao; }
+
+void Maquina::deslocaParaSaida(int& linha, int& coluna) const {
+    const Direcao* dados = procuraDirecao(direcao);
+    if (dados == nullptr) return;
+    linha += dados->deltaLinha;
+    coluna += dados->deltaColuna;
+}
+
+char Maquina::obtemSetaDirecao() const {
+    const Direcao* dados = procuraDirecao(direcao);
+    return dados != nullptr ? dados->seta : '>';
+}
 int Maquina::obtemCusto() const { return custo; }
 char Maquina::obtemSimbolo() const { return simbolo; }
 

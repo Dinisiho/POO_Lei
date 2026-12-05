@@ -8,6 +8,7 @@ class Terreno {
 public:
     virtual ~Terreno() = default;
     virtual Terreno* clone() const = 0;
+    static Terreno* cria(char tipo, int quantidade);
 
     virtual char obterChar() const = 0;
 

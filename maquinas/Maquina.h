@@ -17,6 +17,7 @@ public:
     static Maquina* cria(char tipo, char direcao);
     static bool direcaoValida(char direcao);
     char obtemDirecao() const;
+    void deslocaParaSaida(int& linha, int& coluna) const;
     int obtemCusto() const;
     void roda(char novaDirecao);
     void atualizaNumeroEngenheiros(int quantidade);
@@ -35,6 +36,7 @@ public:
 protected:
     Maquina(const std::string& nome, char simbolo, int custo, char direcao);
     Maquina(const Maquina& outra);
+    char obtemSetaDirecao() const;
     int duracaoEfetiva(int duracaoBase) const;
     bool perdeItem(int probabilidade, std::mt19937& gerador) const;
     virtual void descreveConteudo(std::ostream& saida, bool detalhe) const;

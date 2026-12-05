@@ -8,23 +8,20 @@
 
 namespace {
     struct Direcao {
-        char codigo;
         int deltaLinha;
         int deltaColuna;
         char seta;
     };
 
     const Direcao* procuraDirecao(char codigo) {
-        static const Direcao direcoes[] = {
-            {'c', -1, 0, '^'},
-            {'b', 1, 0, 'v'},
-            {'e', 0, -1, '<'},
-            {'d', 0, 1, '>'},
+        static const std::map<char, Direcao> direcoes{
+            {'c', {-1, 0, '^'}},
+            {'b', {1, 0, 'v'}},
+            {'e', {0, -1, '<'}},
+            {'d', {0, 1, '>'}},
         };
-        for (const Direcao& direcao : direcoes) {
-            if (direcao.codigo == codigo) return &direcao;
-        }
-        return nullptr;
+        const std::map<char, Direcao>::const_iterator it = direcoes.find(codigo);
+        return it != direcoes.end() ? &it->second : nullptr;
     }
 }
 

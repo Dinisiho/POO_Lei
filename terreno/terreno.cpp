@@ -1,22 +1,21 @@
 #include "terreno.h"
 
+#include <map>
+
 namespace {
     struct Recurso {
-        char simbolo;
         Item::Tipo tipo;
         const char* nome;
     };
 
     const Recurso* procuraRecurso(char simbolo) {
-        static const Recurso recursos[] = {
-            {'%', Item::Tipo::Ferro, "minerio de ferro"},
-            {'$', Item::Tipo::Silicio, "silicio bruto"},
-            {'~', Item::Tipo::Gelo, "gelo"},
+        static const std::map<char, Recurso> recursos{
+            {'%', {Item::Tipo::Ferro, "minerio de ferro"}},
+            {'$', {Item::Tipo::Silicio, "silicio bruto"}},
+            {'~', {Item::Tipo::Gelo, "gelo"}},
         };
-        for (const Recurso& recurso : recursos) {
-            if (recurso.simbolo == simbolo) return &recurso;
-        }
-        return nullptr;
+        const std::map<char, Recurso>::const_iterator it = recursos.find(simbolo);
+        return it != recursos.end() ? &it->second : nullptr;
     }
 }
 

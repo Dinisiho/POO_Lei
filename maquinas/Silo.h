@@ -16,15 +16,13 @@ public:
 
 private:
     Silo(const Silo& outro);
-    struct No {
+    struct Entrada {
         ItemGuardado item;
-        long long instanteEntrada;
-        No* seguinte;
+        long long instanteEntrada = 0;
     };
 
     int probabilidadePerda = Settings::silo_prob_perda;
-    No* primeiro = nullptr;
-    No* ultimo = nullptr;
+    Entrada* entradas = nullptr;
     long long quantidade = 0;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;

@@ -2,6 +2,7 @@
 #define MAQUINA_H
 
 #include "../itens/ItemGuardado.h"
+#include "../posicao/Coordenada.h"
 #include <iosfwd>
 #include <random>
 #include <string>
@@ -15,17 +16,18 @@ public:
     Maquina& operator=(const Maquina&) = delete;
 
     static Maquina* cria(char tipo, char direcao);
-    static bool direcaoValida(char direcao);
-    char obtemDirecao() const;
-    void deslocaParaSaida(int& linha, int& coluna) const;
-    int obtemCusto() const;
-    void roda(char novaDirecao);
-    void atualizaNumeroEngenheiros(int quantidade);
+    static bool tipoValido(char tipo);
+    static bool direcaoValida(char direcao) noexcept;
+    char obtemDirecao() const noexcept;
+    Coordenada deslocaParaSaida(Coordenada origem) const noexcept;
+    int obtemCusto() const noexcept;
+    void roda(char novaDirecao) noexcept;
+    void atualizaNumeroEngenheiros(int quantidade) noexcept;
     // Custo negativo indica que nao existe uma melhoria disponivel.
-    virtual int obtemCustoMelhoria() const;
+    virtual int obtemCustoMelhoria() const noexcept;
     virtual void melhora();
     virtual ItemGuardado recolheEnvio();
-    virtual char obtemSimbolo() const;
+    virtual char obtemSimbolo() const noexcept;
     void descreve(std::ostream& saida, bool detalhe) const;
 
     virtual void preparaInstante(Terreno& terreno, long long instante,
@@ -36,8 +38,10 @@ public:
 protected:
     Maquina(const std::string& nome, char simbolo, int custo, char direcao);
     Maquina(const Maquina& outra);
-    char obtemSetaDirecao() const;
-    int duracaoEfetiva(int duracaoBase) const;
+    char obtemSetaDirecao() const noexcept;
+    int duracaoEfetiva(int duracaoBase) const noexcept;
+    static int custoMelhoriaProbabilidade(int probabilidadeAtual, int reducao, int custo) noexcept;
+    static void aplicaMelhoriaProbabilidade(int& probabilidadeAtual, int reducao) noexcept;
     bool perdeItem(int probabilidade, std::mt19937& gerador) const;
     virtual void descreveConteudo(std::ostream& saida, bool detalhe) const;
 

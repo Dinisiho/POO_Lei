@@ -2,14 +2,14 @@
 #define SILO_H
 
 #include "Maquina.h"
-#include "../settings/Settings.h"
+#include <cstddef>
 
 class Silo : public Maquina {
 public:
     explicit Silo(char direcao);
     ~Silo() override;
     Maquina* clone() const override;
-    int obtemCustoMelhoria() const override;
+    int obtemCustoMelhoria() const noexcept override;
     void melhora() override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
@@ -21,9 +21,9 @@ private:
         long long instanteEntrada = 0;
     };
 
-    int probabilidadePerda = Settings::silo_prob_perda;
+    int probabilidadePerda;
     Entrada* entradas = nullptr;
-    long long quantidade = 0;
+    std::size_t quantidade = 0;
 
     void descreveConteudo(std::ostream& saida, bool detalhe) const override;
     ItemGuardado obtemSaida(long long instante) const override;

@@ -2,6 +2,7 @@
 #define TERRENO_H
 
 #include "../itens/ItemGuardado.h"
+#include <iosfwd>
 #include <string>
 
 class Terreno {
@@ -10,18 +11,21 @@ public:
     virtual Terreno* clone() const = 0;
     static Terreno* cria(char tipo, int quantidade);
 
-    virtual char obterChar() const = 0;
+    virtual char obtemSimbolo() const noexcept = 0;
 
     virtual std::string descricao() const = 0;
-    virtual bool permiteMaquina() const;
+    virtual bool permiteMaquina() const noexcept;
+    virtual bool temRecurso() const noexcept;
     virtual ItemGuardado extrai();
-    virtual bool esgotado() const;
+    virtual bool esgotado() const noexcept;
 };
+
+std::ostream& operator<<(std::ostream& saida, const Terreno& terreno);
 
 class Solo : public Terreno {
 public:
     Terreno* clone() const override;
-    char obterChar() const override;
+    char obtemSimbolo() const noexcept override;
 
     std::string descricao() const override;
 };
@@ -29,24 +33,25 @@ public:
 class Cratera : public Terreno {
 public:
     Terreno* clone() const override;
-    char obterChar() const override;
+    char obtemSimbolo() const noexcept override;
 
     std::string descricao() const override;
-    bool permiteMaquina() const override;
+    bool permiteMaquina() const noexcept override;
 };
 
 class Deposito : public Terreno {
 public:
     Terreno* clone() const override;
-    Deposito(char tipo, int qInicial);
+    Deposito(char tipo, int qInicial) noexcept;
 
-    char obterChar() const override;
+    char obtemSimbolo() const noexcept override;
 
     std::string descricao() const override;
 
-    int obtemQuantidade() const;
+    int obtemQuantidade() const noexcept;
+    bool temRecurso() const noexcept override;
     ItemGuardado extrai() override;
-    bool esgotado() const override;
+    bool esgotado() const noexcept override;
 
 private:
     char tipoRecurso;

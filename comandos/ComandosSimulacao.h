@@ -9,7 +9,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoVende : public Comando {
@@ -18,7 +17,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoRoda : public Comando {
@@ -27,7 +25,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoAvanca : public Comando {
@@ -36,7 +33,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoEstado : public Comando {
@@ -45,7 +41,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoMelhora : public Comando {
@@ -54,7 +49,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                  std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 #endif

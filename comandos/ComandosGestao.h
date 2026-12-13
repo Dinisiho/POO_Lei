@@ -3,16 +3,7 @@
 
 #include "Comando.h"
 
-class ComandoComAjuda : public Comando {
-public:
-    ComandoComAjuda(const std::string& nome, const std::string& descricao);
-    void ajuda(std::ostream& saida) const override;
-
-private:
-    std::string descricaoAjuda;
-};
-
-class ComandoContrata : public ComandoComAjuda {
+class ComandoContrata : public Comando {
 public:
     ComandoContrata();
     void executa(Interpretador& interpretador, const std::string& argumentos,
@@ -20,7 +11,7 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoAtribui : public ComandoComAjuda {
+class ComandoAtribui : public Comando {
 public:
     ComandoAtribui();
     void executa(Interpretador& interpretador, const std::string& argumentos,
@@ -28,7 +19,7 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoDespede : public ComandoComAjuda {
+class ComandoDespede : public Comando {
 public:
     ComandoDespede();
     void executa(Interpretador& interpretador, const std::string& argumentos,
@@ -36,7 +27,7 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoGrava : public ComandoComAjuda {
+class ComandoGrava : public Comando {
 public:
     ComandoGrava();
     void executa(Interpretador& interpretador, const std::string& argumentos,
@@ -44,7 +35,7 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
 };
 
-class ComandoRecupera : public ComandoComAjuda {
+class ComandoRecupera : public Comando {
 public:
     ComandoRecupera();
     void executa(Interpretador& interpretador, const std::string& argumentos,

@@ -1,6 +1,8 @@
 #ifndef INTERPRETADOR_H
 #define INTERPRETADOR_H
 
+#include "../fabrica/Fabrica.h"
+#include "../posicao/Coordenada.h"
 #include <cstddef>
 #include <fstream>
 #include <iosfwd>
@@ -9,7 +11,6 @@
 #include <map>
 
 class Comando;
-class Fabrica;
 
 class Interpretador {
 public:
@@ -23,16 +24,17 @@ public:
     void executaFicheiro(const std::string& caminho, std::ostream& saida);
     void mostraAjuda(const std::string& nome, std::ostream& saida) const;
 
-    Fabrica& obtemFabrica();
+    Fabrica& obtemFabrica() noexcept;
     void criaFabrica(int linhas, int colunas, std::ostream& saida);
     void carregaFabrica(const std::string& caminho, std::ostream& saida);
-    void consultaPosicoes(int linha, int coluna, int raio, std::ostream& saida) const;
+    void consultaPosicoes(Coordenada centro, int raio, std::ostream& saida) const;
+    void mostraEstado(std::ostream& saida) const;
     void mostraFabrica(std::ostream& saida) const;
 
     void grava(const std::string& nome, std::ostream& saida);
     void recupera(const std::string& nome, std::ostream& saida);
-    void termina();
-    bool terminou() const;
+    void termina() noexcept;
+    bool terminou() const noexcept;
 
 private:
     struct FicheiroComandos {
@@ -44,7 +46,7 @@ private:
     std::vector<Comando*> comandos;
     std::vector<FicheiroComandos> ficheirosEmExecucao;
     Fabrica* fabrica;
-    std::map<std::string, Fabrica*> salvaguardas;
+    std::map<std::string, Fabrica> salvaguardas;
     bool terminar;
 
     const Comando* procuraComando(const std::string& nome) const;

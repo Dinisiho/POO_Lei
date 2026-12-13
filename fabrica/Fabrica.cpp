@@ -1,13 +1,16 @@
 #include "Fabrica.h"
 
 #include "../maquinas/Maquina.h"
-#include "../posicao/Posicao.h"
-#include "../terreno/terreno.h"
+#include "../settings/Settings.h"
+#include "../terreno/Terreno.h"
 
+#include <algorithm>
 #include <fstream>
 #include <random>
 #include <sstream>
+#include <stdexcept>
 #include <string>
+#include <utility>
 
 namespace {
     std::mt19937 &obtemGerador() {
@@ -16,33 +19,10 @@ namespace {
         return gerador;
     }
 
-    void colocaAleatoriamente(
-        char mapa[][Settings::fabrica_max_colunas],
-        int linhas,
-        int colunas,
-        char tipo,
-        int quantidade
-    ) {
-        std::uniform_int_distribution<int> sorteiaLinha(0, linhas - 1);
-        std::uniform_int_distribution<int> sorteiaColuna(0, colunas - 1);
-
-        int colocados = 0;
-
-        while (colocados < quantidade) {
-            int linha = sorteiaLinha(obtemGerador());
-            int coluna = sorteiaColuna(obtemGerador());
-
-            if (mapa[linha][coluna] == '\0') {
-                mapa[linha][coluna] = tipo;
-                ++colocados;
-            }
-        }
-    }
-
     void validaIntervaloDepositos() {
         if (Settings::deposito_quantidade_min < 0 ||
             Settings::deposito_quantidade_min > Settings::deposito_quantidade_max) {
-            throw std::string("Intervalo de quantidades invalido em Settings.");
+            throw std::invalid_argument("Intervalo de quantidades invalido em Settings.");
         }
     }
 
@@ -69,19 +49,30 @@ Fabrica::Fabrica(int nLinhas, int nColunas)
     if (numCrateras < 0 || numFerro < 0 || numSilicio < 0 || numGelo < 0 ||
         numCrateras > capacidade || numFerro > capacidade ||
         numSilicio > capacidade || numGelo > capacidade) {
-        throw std::string("A fabrica nao tem posicoes suficientes para os terrenos definidos em Settings.");
+        throw std::invalid_argument("A fabrica nao tem posicoes suficientes para os terrenos definidos em Settings.");
     }
     const int totalEspeciais = numCrateras + numFerro + numSilicio + numGelo;
     if (totalEspeciais > capacidade) {
-        throw std::string("A fabrica nao tem posicoes suficientes para os terrenos definidos em Settings.");
+        throw std::invalid_argument("A fabrica nao tem posicoes suficientes para os terrenos definidos em Settings.");
     }
 
-    char mapa[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
+    std::vector<char> mapa(static_cast<std::size_t>(capacidade), '.');
+    std::vector<std::size_t> indices(static_cast<std::size_t>(capacidade));
+    for (std::size_t i = 0; i < indices.size(); ++i) {
+        indices[i] = i;
+    }
+    std::shuffle(indices.begin(), indices.end(), obtemGerador());
 
-    colocaAleatoriamente(mapa, linhas, colunas, '#', numCrateras);
-    colocaAleatoriamente(mapa, linhas, colunas, '%', numFerro);
-    colocaAleatoriamente(mapa, linhas, colunas, '$', numSilicio);
-    colocaAleatoriamente(mapa, linhas, colunas, '~', numGelo);
+    std::size_t proximo = 0;
+    const auto coloca = [&](char tipo, int quantidade) {
+        for (int i = 0; i < quantidade; ++i) {
+            mapa[indices[proximo++]] = tipo;
+        }
+    };
+    coloca('#', numCrateras);
+    coloca('%', numFerro);
+    coloca('$', numSilicio);
+    coloca('~', numGelo);
 
     criaTerrenos(mapa);
 }
@@ -94,12 +85,12 @@ Fabrica::Fabrica(const std::string &caminhoMapa)
 
     std::ifstream ficheiro(caminhoMapa);
     if (!ficheiro) {
-        throw std::string("Nao foi possivel abrir o ficheiro de mapa.");
+        throw std::runtime_error("Nao foi possivel abrir o ficheiro de mapa.");
     }
 
     std::string cabecalho;
     if (!std::getline(ficheiro, cabecalho)) {
-        throw std::string("Falta a primeira linha do mapa.");
+        throw std::runtime_error("Falta a primeira linha do mapa.");
     }
     removeRetornoCarro(cabecalho);
 
@@ -112,37 +103,38 @@ Fabrica::Fabrica(const std::string &caminhoMapa)
     if (!(entradaLinhas >> linhas) || (entradaLinhas >> resto) ||
         !(entradaColunas >> colunas) || (entradaColunas >> resto) ||
         (entradaCabecalho >> textoExtra)) {
-        throw std::string("A primeira linha do mapa deve conter apenas duas dimensoes inteiras.");
+        throw std::invalid_argument("A primeira linha do mapa deve conter apenas duas dimensoes inteiras.");
     }
     validaDimensoes();
 
-    char mapa[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
+    std::vector<char> mapa(
+        static_cast<std::size_t>(linhas) * static_cast<std::size_t>(colunas), '.');
     for (int linha = 0; linha < linhas; ++linha) {
         std::string texto;
         if (!std::getline(ficheiro, texto)) {
-            throw std::string("Faltam linhas no mapa.");
+            throw std::runtime_error("Faltam linhas no mapa.");
         }
         removeRetornoCarro(texto);
-        const std::string::size_type comprimentoEsperado = colunas;
+        const std::string::size_type comprimentoEsperado = static_cast<std::string::size_type>(colunas);
         if (texto.size() != comprimentoEsperado) {
-            throw std::string("Uma linha do mapa nao tem o numero esperado de colunas.");
+            throw std::invalid_argument("Uma linha do mapa nao tem o numero esperado de colunas.");
         }
         for (int coluna = 0; coluna < colunas; ++coluna) {
-            const char caracter = texto[coluna];
+            const char caracter = texto[static_cast<std::string::size_type>(coluna)];
             if (caracter != '.' && caracter != '#' && caracter != '%' &&
                 caracter != '$' && caracter != '~') {
-                throw std::string("O mapa contem um caracter de terreno invalido.");
+                throw std::invalid_argument("O mapa contem um caracter de terreno invalido.");
             }
-            mapa[linha][coluna] = caracter;
+            mapa[indice(Coordenada(linha, coluna))] = caracter;
         }
     }
 
     std::string linhaExtra;
     if (std::getline(ficheiro, linhaExtra)) {
-        throw std::string("O mapa contem linhas a mais.");
+        throw std::invalid_argument("O mapa contem linhas a mais.");
     }
     if (ficheiro.bad()) {
-        throw std::string("Erro durante a leitura do mapa.");
+        throw std::runtime_error("Erro durante a leitura do mapa.");
     }
     criaTerrenos(mapa);
 }
@@ -150,28 +142,22 @@ Fabrica::Fabrica(const std::string &caminhoMapa)
 void Fabrica::validaDimensoes() const {
     if (linhas < 1 || linhas > Settings::fabrica_max_linhas ||
         colunas < 1 || colunas > Settings::fabrica_max_colunas) {
-        throw std::string("Dimensoes da fabrica invalidas.");
+        throw std::invalid_argument("Dimensoes da fabrica invalidas.");
     }
 }
 
-void Fabrica::criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]) {
+void Fabrica::criaTerrenos(const std::vector<char>& mapa) {
     std::uniform_int_distribution<int> sorteiaQuantidade(
         Settings::deposito_quantidade_min,
         Settings::deposito_quantidade_max
     );
 
-    try {
-        for (int linha = 0; linha < linhas; ++linha) {
-            for (int coluna = 0; coluna < colunas; ++coluna) {
-                const char tipo = mapa[linha][coluna];
-                const bool deposito = tipo == '%' || tipo == '$' || tipo == '~';
-                const int quantidade = deposito ? sorteiaQuantidade(obtemGerador()) : 0;
-                posicoes[linha][coluna] = new Posicao(tipo, quantidade);
-            }
-        }
-    } catch (...) {
-        libertaRecursos();
-        throw;
+    posicoes.clear();
+    posicoes.reserve(mapa.size());
+    for (const char tipo : mapa) {
+        const bool deposito = tipo == '%' || tipo == '$' || tipo == '~';
+        const int quantidade = deposito ? sorteiaQuantidade(obtemGerador()) : 0;
+        posicoes.emplace_back(tipo, quantidade);
     }
 }
 
@@ -179,71 +165,83 @@ Fabrica::Fabrica(const Fabrica& outra)
     : linhas(outra.linhas), colunas(outra.colunas), creditos(outra.creditos),
       instante(outra.instante), numeroMaquinas(outra.numeroMaquinas),
       eventos(outra.eventos), resumo(outra.resumo),
-      engenheiros(outra.engenheiros), envios(outra.envios) {
+      engenheiros(outra.engenheiros), envios(outra.envios),
+      posicoes(outra.posicoes) {
     // A copia conserva os engenheiros, mas nunca as suas associacoes.
-    for (Engenheiro& engenheiro : engenheiros) engenheiro.liberta();
-    try {
-        for (int linha = 0; linha < linhas; ++linha) {
-            for (int coluna = 0; coluna < colunas; ++coluna) {
-                posicoes[linha][coluna] = new Posicao(*outra.posicoes[linha][coluna]);
-            }
-        }
-    } catch (...) {
-        libertaRecursos();
-        throw;
+    for (auto& [id, engenheiro] : engenheiros) {
+        (void)id;
+        engenheiro.liberta();
     }
 }
 
-Fabrica::~Fabrica() {
-    libertaRecursos();
+Fabrica& Fabrica::operator=(Fabrica outra) noexcept {
+    std::swap(linhas, outra.linhas);
+    std::swap(colunas, outra.colunas);
+    std::swap(creditos, outra.creditos);
+    std::swap(instante, outra.instante);
+    std::swap(numeroMaquinas, outra.numeroMaquinas);
+    std::swap(eventos, outra.eventos);
+    std::swap(resumo, outra.resumo);
+    std::swap(engenheiros, outra.engenheiros);
+    std::swap(envios, outra.envios);
+    std::swap(posicoes, outra.posicoes);
+    return *this;
 }
 
-int Fabrica::obtemLinhas() const {
+int Fabrica::obtemLinhas() const noexcept {
     return linhas;
 }
 
-int Fabrica::obtemColunas() const {
+int Fabrica::obtemColunas() const noexcept {
     return colunas;
 }
 
-int Fabrica::obtemCreditos() const {
+int Fabrica::obtemCreditos() const noexcept {
     return creditos;
 }
 
-long long Fabrica::obtemInstante() const { return instante; }
-int Fabrica::obtemNumeroMaquinas() const { return numeroMaquinas; }
-long long Fabrica::obtemEnvios(Item::Tipo tipo) const {
+long long Fabrica::obtemInstante() const noexcept { return instante; }
+int Fabrica::obtemNumeroMaquinas() const noexcept { return numeroMaquinas; }
+long long Fabrica::obtemEnvios(Item::Tipo tipo) const noexcept {
     return tipo > Item::Tipo::Vazio && tipo < Item::Tipo::Total
-        ? envios[int(tipo)] : 0;
+        ? envios[static_cast<std::size_t>(tipo)] : 0;
 }
-const std::vector<std::string>& Fabrica::obtemEventos() const { return eventos; }
-const Fabrica::ResumoInstante& Fabrica::obtemResumo() const { return resumo; }
+std::span<const std::string> Fabrica::obtemEventos() const noexcept { return eventos; }
+const Fabrica::ResumoInstante& Fabrica::obtemResumo() const noexcept { return resumo; }
 
-bool Fabrica::contem(int linha, int coluna) const {
-    return linha >= 0 && linha < linhas && coluna >= 0 && coluna < colunas;
+bool Fabrica::contem(Coordenada pos) const noexcept {
+    return pos.obtemLinha() >= 0 && pos.obtemLinha() < linhas &&
+           pos.obtemColuna() >= 0 && pos.obtemColuna() < colunas;
 }
 
-Posicao &Fabrica::obtemPosicao(int linha, int coluna) {
-    if (!contem(linha, coluna)) {
-        throw std::string("Posicao fora dos limites da fabrica.");
+std::size_t Fabrica::indice(Coordenada pos) const noexcept {
+    return static_cast<std::size_t>(pos.obtemLinha()) * static_cast<std::size_t>(colunas) +
+           static_cast<std::size_t>(pos.obtemColuna());
+}
+
+Posicao &Fabrica::obtemPosicao(Coordenada pos) {
+    if (!contem(pos)) {
+        throw std::out_of_range("Posicao fora dos limites da fabrica.");
     }
-
-    return *posicoes[linha][coluna];
+    return posicoes[indice(pos)];
 }
 
-const Posicao &Fabrica::obtemPosicao(int linha, int coluna) const {
-    if (!contem(linha, coluna)) {
-        throw std::string("Posicao fora dos limites da fabrica.");
+const Posicao &Fabrica::obtemPosicao(Coordenada pos) const {
+    if (!contem(pos)) {
+        throw std::out_of_range("Posicao fora dos limites da fabrica.");
     }
-
-    return *posicoes[linha][coluna];
+    return posicoes[indice(pos)];
 }
 
-std::string Fabrica::compra(char tipo, int linha, int coluna, char direcao) {
-    if (!contem(linha, coluna)) {
+const Posicao& Fabrica::operator[](Coordenada pos) const {
+    return obtemPosicao(pos);
+}
+
+std::string Fabrica::compra(char tipo, Coordenada pos, char direcao) {
+    if (!contem(pos)) {
         return "Posicao fora da fabrica.";
     }
-    Posicao& posicao = obtemPosicao(linha, coluna);
+    Posicao& posicao = obtemPosicao(pos);
     if (posicao.obtemMaquina() != nullptr) {
         return "A posicao ja tem uma maquina.";
     }
@@ -268,35 +266,37 @@ std::string Fabrica::compra(char tipo, int linha, int coluna, char direcao) {
     return "";
 }
 
-std::string Fabrica::vende(int linha, int coluna) {
-    if (!contem(linha, coluna)) {
+std::string Fabrica::vende(Coordenada pos) {
+    if (!contem(pos)) {
         return "Posicao fora da fabrica.";
     }
-    Posicao& posicao = obtemPosicao(linha, coluna);
+    Posicao& posicao = obtemPosicao(pos);
     const Maquina* maquina = posicao.obtemMaquina();
     if (maquina == nullptr) {
         return "A posicao nao tem maquina.";
     }
     const long long custo = maquina->obtemCusto();
     // O saldo usa creditos inteiros: a divisao descarta a parte fracionaria da venda.
-    creditos += custo *
-                Settings::maquina_percentagem_venda / 100;
-    for (Engenheiro& engenheiro : engenheiros) {
-        if (engenheiro.obtemMaquina() == maquina) engenheiro.liberta();
+    creditos += int(custo * Settings::maquina_percentagem_venda / 100);
+    for (auto& [id, engenheiro] : engenheiros) {
+        (void)id;
+        if (engenheiro.estaAssociado() && engenheiro.obtemPosicaoMaquina() == pos) {
+            engenheiro.liberta();
+        }
     }
     posicao.removeMaquina();
     --numeroMaquinas;
     return "";
 }
 
-std::string Fabrica::roda(int linha, int coluna, char direcao) {
-    if (!contem(linha, coluna)) {
+std::string Fabrica::roda(Coordenada pos, char direcao) {
+    if (!contem(pos)) {
         return "Posicao fora da fabrica.";
     }
     if (!Maquina::direcaoValida(direcao)) {
         return "Direcao invalida.";
     }
-    Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
+    Maquina* maquina = obtemPosicao(pos).obtemMaquina();
     if (maquina == nullptr) {
         return "A posicao nao tem maquina.";
     }
@@ -304,9 +304,8 @@ std::string Fabrica::roda(int linha, int coluna, char direcao) {
     return "";
 }
 
-void Fabrica::registaEvento(int linha, int coluna, const std::string& descricao) {
-    const std::string posicao{char('a' + linha), char('a' + coluna)};
-    eventos.push_back(posicao + ": " + descricao);
+void Fabrica::registaEvento(Coordenada pos, const std::string& descricao) {
+    eventos.push_back(pos.comoTexto() + ": " + descricao);
 }
 
 void Fabrica::avanca() {
@@ -314,15 +313,16 @@ void Fabrica::avanca() {
     eventos.clear();
     resumo = ResumoInstante();
 
-    // Todas as m�quinas fazem primeiro o trabalho local.
+    // Todas as maquinas fazem primeiro o trabalho local.
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
-            Posicao& posicao = obtemPosicao(linha, coluna);
+            const Coordenada coord(linha, coluna);
+            Posicao& posicao = obtemPosicao(coord);
             Maquina* maquina = posicao.obtemMaquina();
             if (maquina == nullptr) {
                 if (posicao.transformaDepositoEsgotado()) {
                     ++resumo.depositosEsgotados;
-                    registaEvento(linha, coluna, "Deposito esgotado");
+                    registaEvento(coord, "Deposito esgotado");
                 }
                 continue;
             }
@@ -330,43 +330,61 @@ void Fabrica::avanca() {
             posicao.preparaInstante(instante, obtemGerador(), evento);
             if (!evento.empty()) {
                 ++resumo.operacoes;
-                registaEvento(linha, coluna, evento);
+                registaEvento(coord, evento);
             }
             const ItemGuardado enviado = maquina->recolheEnvio();
-            if (enviado.existe()) {
+            if (enviado) {
                 creditos += enviado->obtemValor();
                 ++resumo.envios;
                 resumo.creditosEnvios += enviado->obtemValor();
-                ++envios[int(enviado->obtemTipo())];
+                ++envios[static_cast<std::size_t>(enviado->obtemTipo())];
             }
             if (posicao.transformaDepositoEsgotado()) {
                 ++resumo.depositosEsgotados;
-                    registaEvento(linha, coluna, "Deposito esgotado");
+                registaEvento(coord, "Deposito esgotado");
             }
         }
     }
 
-    // S� saem itens que j� estavam na origem antes deste instante.
+    // So saem itens que ja estavam na origem antes deste instante.
+    // Repete passagens para garantir simetria independentemente da direcao (d/e/c/b),
+    // com no maximo uma entrega por maquina neste instante.
+    std::vector<char> entregou(posicoes.size(), 0);
+    bool houveEntrega = true;
+    while (houveEntrega) {
+        houveEntrega = false;
+        for (int linha = 0; linha < linhas; ++linha) {
+            for (int coluna = 0; coluna < colunas; ++coluna) {
+                const Coordenada coord(linha, coluna);
+                const std::size_t idx = indice(coord);
+                if (entregou[idx] != 0) continue;
+                Maquina* origem = obtemPosicao(coord).obtemMaquina();
+                if (origem == nullptr) continue;
+                const ItemGuardado item = origem->itemParaEntregar(instante);
+                if (!item) continue;
+
+                const Coordenada vizinha = origem->deslocaParaSaida(coord);
+                Maquina* destino = contem(vizinha)
+                    ? obtemPosicao(vizinha).obtemMaquina() : nullptr;
+                if (destino != nullptr && origem->tentaEntregar(*destino, instante)) {
+                    entregou[idx] = 1;
+                    houveEntrega = true;
+                    ++resumo.entregas;
+                    registaEvento(coord, "Entregou " + item->obtemNome() + " a " + vizinha.comoTexto());
+                }
+            }
+        }
+    }
     for (int linha = 0; linha < linhas; ++linha) {
         for (int coluna = 0; coluna < colunas; ++coluna) {
-            Maquina* origem = obtemPosicao(linha, coluna).obtemMaquina();
+            const Coordenada coord(linha, coluna);
+            if (entregou[indice(coord)] != 0) continue;
+            const Maquina* origem = obtemPosicao(coord).obtemMaquina();
             if (origem == nullptr) continue;
             const ItemGuardado item = origem->itemParaEntregar(instante);
-            if (!item.existe()) continue;
-
-            int vizinhaLinha = linha;
-            int vizinhaColuna = coluna;
-            origem->deslocaParaSaida(vizinhaLinha, vizinhaColuna);
-            Maquina* destino = contem(vizinhaLinha, vizinhaColuna)
-                ? obtemPosicao(vizinhaLinha, vizinhaColuna).obtemMaquina() : nullptr;
-            if (destino != nullptr && origem->tentaEntregar(*destino, instante)) {
-                const std::string vizinha{char('a' + vizinhaLinha), char('a' + vizinhaColuna)};
-                ++resumo.entregas;
-                registaEvento(linha, coluna, std::string("Entregou ") + item->obtemNome() + " a " + vizinha);
-            } else {
-                ++resumo.bloqueios;
-                registaEvento(linha, coluna, std::string("Bloqueada com ") + item->obtemNome());
-            }
+            if (!item) continue;
+            ++resumo.bloqueios;
+            registaEvento(coord, "Bloqueada com " + item->obtemNome());
         }
     }
     const int salarios = int(engenheiros.size()) * Settings::engenheiro_salario;
@@ -377,19 +395,9 @@ void Fabrica::avanca() {
     verificaSaldo();
 }
 
-void Fabrica::libertaRecursos() {
-    for (int linha = 0; linha < linhas; ++linha) {
-        for (int coluna = 0; coluna < colunas; ++coluna) {
-            delete posicoes[linha][coluna];
-            posicoes[linha][coluna] = nullptr;
-
-        }
-    }
-}
-
-std::string Fabrica::melhora(int linha, int coluna) {
-    if (!contem(linha, coluna)) return "Posicao fora da fabrica.";
-    Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
+std::string Fabrica::melhora(Coordenada pos) {
+    if (!contem(pos)) return "Posicao fora da fabrica.";
+    Maquina* maquina = obtemPosicao(pos).obtemMaquina();
     if (maquina == nullptr) return "A posicao nao tem maquina.";
     const int custo = maquina->obtemCustoMelhoria();
     if (custo < 0) return "A maquina nao tem melhoria disponivel.";
@@ -400,72 +408,69 @@ std::string Fabrica::melhora(int linha, int coluna) {
     return "";
 }
 
-const std::vector<Engenheiro>& Fabrica::obtemEngenheiros() const {
+const std::map<int, Engenheiro>& Fabrica::obtemEngenheiros() const noexcept {
     return engenheiros;
 }
 
-std::string Fabrica::localizaMaquina(const Maquina* maquina) const {
-    if (maquina == nullptr) return "";
-    for (int linha = 0; linha < linhas; ++linha) {
-        for (int coluna = 0; coluna < colunas; ++coluna) {
-            if (obtemPosicao(linha, coluna).obtemMaquina() == maquina) {
-                return {char('a' + linha), char('a' + coluna)};
-            }
+void Fabrica::atualizaEngenheirosEm(Coordenada pos) {
+    if (!contem(pos)) return;
+    Maquina* maquina = obtemPosicao(pos).obtemMaquina();
+    if (maquina == nullptr) return;
+    int quantidade = 0;
+    for (const auto& [id, engenheiro] : engenheiros) {
+        (void)id;
+        if (engenheiro.estaAssociado() && engenheiro.obtemPosicaoMaquina() == pos) {
+            ++quantidade;
         }
     }
-    return "";
+    maquina->atualizaNumeroEngenheiros(quantidade);
 }
 
-void Fabrica::atualizaEngenheiros() {
-    for (int linha = 0; linha < linhas; ++linha) {
-        for (int coluna = 0; coluna < colunas; ++coluna) {
-            Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
-            if (maquina == nullptr) continue;
-            int quantidade = 0;
-            for (const Engenheiro& engenheiro : engenheiros) {
-                if (engenheiro.obtemMaquina() == maquina) ++quantidade;
-            }
-            maquina->atualizaNumeroEngenheiros(quantidade);
-        }
+void Fabrica::limpaEngenheirosNasMaquinas() noexcept {
+    for (Posicao& posicao : posicoes) {
+        Maquina* maquina = posicao.obtemMaquina();
+        if (maquina != nullptr) maquina->atualizaNumeroEngenheiros(0);
     }
 }
 
 void Fabrica::verificaSaldo() {
     if (creditos > 0 || engenheiros.empty()) return;
     engenheiros.clear();
-    atualizaEngenheiros();
-    eventos.push_back("Todos os engenheiros abandonaram a fabrica");
+    limpaEngenheirosNasMaquinas();
+    eventos.insert(eventos.begin(), "Todos os engenheiros abandonaram a fabrica");
 }
 
 std::string Fabrica::contrata(const std::string& nome) {
     if (nome.empty()) return "Nome de engenheiro invalido.";
     if (creditos < Settings::engenheiro_custo_contratacao)
         return "Creditos insuficientes.";
-    engenheiros.emplace_back(nome);
+    Engenheiro novo(nome);
+    const int novoId = novo.obtemId();
+    engenheiros.emplace(novoId, std::move(novo));
     creditos -= Settings::engenheiro_custo_contratacao;
     verificaSaldo();
     return "";
 }
 
-std::string Fabrica::atribui(int id, int linha, int coluna) {
-    if (!contem(linha, coluna)) return "Posicao fora da fabrica.";
-    Maquina* maquina = obtemPosicao(linha, coluna).obtemMaquina();
-    if (maquina == nullptr) return "A posicao nao tem maquina.";
-    for (Engenheiro& engenheiro : engenheiros) {
-        if (engenheiro.obtemId() != id) continue;
-        engenheiro.atribui(*maquina);
-        atualizaEngenheiros();
-        return "";
-    }
-    return "Engenheiro inexistente.";
+std::string Fabrica::atribui(int id, Coordenada pos) {
+    if (!contem(pos)) return "Posicao fora da fabrica.";
+    if (obtemPosicao(pos).obtemMaquina() == nullptr) return "A posicao nao tem maquina.";
+    const auto it = engenheiros.find(id);
+    if (it == engenheiros.end()) return "Engenheiro inexistente.";
+    const bool tinhaAnterior = it->second.estaAssociado();
+    const Coordenada anterior = it->second.obtemPosicaoMaquina();
+    it->second.atribui(pos);
+    if (tinhaAnterior && anterior != pos) atualizaEngenheirosEm(anterior);
+    atualizaEngenheirosEm(pos);
+    return "";
 }
 
 std::string Fabrica::despede(int id) {
-    for (std::vector<Engenheiro>::iterator it = engenheiros.begin(); it != engenheiros.end(); ++it) {
-        if (it->obtemId() != id) continue;
-        engenheiros.erase(it);
-        atualizaEngenheiros();
-        return "";
-    }
-    return "Engenheiro inexistente.";
+    const auto it = engenheiros.find(id);
+    if (it == engenheiros.end()) return "Engenheiro inexistente.";
+    const bool tinhaMaquina = it->second.estaAssociado();
+    const Coordenada posAnterior = it->second.obtemPosicaoMaquina();
+    engenheiros.erase(it);
+    if (tinhaMaquina) atualizaEngenheirosEm(posAnterior);
+    return "";
 }

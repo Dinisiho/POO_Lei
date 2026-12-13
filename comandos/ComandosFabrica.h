@@ -6,21 +6,19 @@
 class ComandoFabrica : public Comando {
 public:
     ComandoFabrica();
-    bool exigeFabrica() const override { return false; }
+    bool exigeFabrica() const noexcept override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoCarrega : public Comando {
 public:
     ComandoCarrega();
-    bool exigeFabrica() const override { return false; }
+    bool exigeFabrica() const noexcept override;
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 class ComandoLPosicao : public Comando {
@@ -29,7 +27,6 @@ public:
     bool valida(const std::string& argumentos, std::ostream& erros) const override;
     void executa(Interpretador& interpretador, const std::string& argumentos,
                 std::ostream& saida) const override;
-    void ajuda(std::ostream& saida) const override;
 };
 
 #endif

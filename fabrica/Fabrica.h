@@ -1,15 +1,15 @@
 #ifndef FABRICA_H
 #define FABRICA_H
 
-#include "../settings/Settings.h"
 #include "../itens/Item.h"
 #include "../engenheiros/Engenheiro.h"
+#include "../posicao/Coordenada.h"
+#include "../posicao/Posicao.h"
 #include <array>
+#include <map>
+#include <span>
 #include <string>
 #include <vector>
-
-class Posicao;
-class Maquina;
 
 class Fabrica {
 public:
@@ -24,32 +24,33 @@ public:
 
     Fabrica(int nLinhas, int nColunas);
     explicit Fabrica(const std::string& caminhoMapa);
-    ~Fabrica();
+    ~Fabrica() = default;
 
     Fabrica(const Fabrica& outra);
-    Fabrica& operator=(const Fabrica&) = delete;
+    Fabrica(Fabrica&& outra) noexcept = default;
+    Fabrica& operator=(Fabrica outra) noexcept;
 
-    int obtemLinhas() const;
-    int obtemColunas() const;
-    int obtemCreditos() const;
-    long long obtemInstante() const;
-    int obtemNumeroMaquinas() const;
-    long long obtemEnvios(Item::Tipo tipo) const;
-    const std::vector<Engenheiro>& obtemEngenheiros() const;
-    std::string localizaMaquina(const Maquina* maquina) const;
-    const std::vector<std::string>& obtemEventos() const;
-    const ResumoInstante& obtemResumo() const;
-    bool contem(int linha, int coluna) const;
+    int obtemLinhas() const noexcept;
+    int obtemColunas() const noexcept;
+    int obtemCreditos() const noexcept;
+    long long obtemInstante() const noexcept;
+    int obtemNumeroMaquinas() const noexcept;
+    long long obtemEnvios(Item::Tipo tipo) const noexcept;
+    const std::map<int, Engenheiro>& obtemEngenheiros() const noexcept;
+    std::span<const std::string> obtemEventos() const noexcept;
+    const ResumoInstante& obtemResumo() const noexcept;
+    bool contem(Coordenada pos) const noexcept;
 
-    const Posicao& obtemPosicao(int linha, int coluna) const;
+    const Posicao& obtemPosicao(Coordenada pos) const;
+    const Posicao& operator[](Coordenada pos) const;
 
     // Devolvem uma string vazia no sucesso ou a mensagem de erro na falha.
-    std::string compra(char tipo, int linha, int coluna, char direcao);
-    std::string vende(int linha, int coluna);
-    std::string roda(int linha, int coluna, char direcao);
-    std::string melhora(int linha, int coluna);
+    std::string compra(char tipo, Coordenada pos, char direcao);
+    std::string vende(Coordenada pos);
+    std::string roda(Coordenada pos, char direcao);
+    std::string melhora(Coordenada pos);
     std::string contrata(const std::string& nome);
-    std::string atribui(int id, int linha, int coluna);
+    std::string atribui(int id, Coordenada pos);
     std::string despede(int id);
     void avanca();
 
@@ -61,17 +62,17 @@ private:
     int numeroMaquinas = 0;
     std::vector<std::string> eventos;
     ResumoInstante resumo;
-    std::vector<Engenheiro> engenheiros;
+    std::map<int, Engenheiro> engenheiros;
     std::array<long long, int(Item::Tipo::Total)> envios{};
+    std::vector<Posicao> posicoes;
 
-    Posicao* posicoes[Settings::fabrica_max_linhas][Settings::fabrica_max_colunas]{};
-
-    Posicao& obtemPosicao(int linha, int coluna);
-    void registaEvento(int linha, int coluna, const std::string& descricao);
+    std::size_t indice(Coordenada pos) const noexcept;
+    Posicao& obtemPosicao(Coordenada pos);
+    void registaEvento(Coordenada pos, const std::string& descricao);
     void validaDimensoes() const;
-    void criaTerrenos(const char mapa[][Settings::fabrica_max_colunas]);
-    void libertaRecursos();
-    void atualizaEngenheiros();
+    void criaTerrenos(const std::vector<char>& mapa);
+    void atualizaEngenheirosEm(Coordenada pos);
+    void limpaEngenheirosNasMaquinas() noexcept;
     void verificaSaldo();
 };
 

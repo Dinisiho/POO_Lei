@@ -1,13 +1,13 @@
 #include "TiposItem.h"
 #include "../settings/Settings.h"
 
-MateriaPrima::MateriaPrima(Tipo tipo, const std::string& nome, char simbolo, int valor)
-    : Item(tipo, nome, simbolo, valor) {}
+MateriaPrima::MateriaPrima(Tipo tipoItem, const std::string& nomeItem, char simboloItem, int valorItem)
+    : Item(tipoItem, nomeItem, simboloItem, valorItem) {}
 
-bool MateriaPrima::materiaPrima() const { return true; }
+bool MateriaPrima::materiaPrima() const noexcept { return true; }
 
-Produto::Produto(Tipo tipo, const std::string& nome, char simbolo, int valor)
-    : Item(tipo, nome, simbolo, valor) {}
+Produto::Produto(Tipo tipoItem, const std::string& nomeItem, char simboloItem, int valorItem)
+    : Item(tipoItem, nomeItem, simboloItem, valorItem) {}
 
 MinerioFerro::MinerioFerro()
     : MateriaPrima(Tipo::Ferro, "Minerio de ferro", 'f', Settings::valor_minerio_ferro) {}

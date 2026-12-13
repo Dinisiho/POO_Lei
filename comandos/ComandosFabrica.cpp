@@ -6,7 +6,14 @@
 #include <string>
 #include <vector>
 
-ComandoFabrica::ComandoFabrica() : Comando("fabrica") {}
+ComandoFabrica::ComandoFabrica()
+    : Comando("fabrica", "fabrica <nl> <nc>",
+        "  nl: numero inteiro de linhas; nc: numero inteiro de colunas.\n"
+        "  Cria uma unica fabrica aleatoria com crateras e depositos de Settings.\n"
+        "  Falha se a fabrica ja existir, as dimensoes excederem Settings,\n"
+        "  ou nao houver posicoes para os terrenos especiais.\n"
+        "  Exemplo: fabrica 12 20\n") {}
+bool ComandoFabrica::exigeFabrica() const noexcept { return false; }
 
 bool ComandoFabrica::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -30,16 +37,13 @@ void ComandoFabrica::executa(Interpretador& interpretador, const std::string& ar
     interpretador.criaFabrica(linhas, colunas, saida);
 }
 
-void ComandoFabrica::ajuda(std::ostream& saida) const {
-    saida << "fabrica <nl> <nc>\n"
-          << "  nl: numero inteiro de linhas; nc: numero inteiro de colunas.\n"
-          << "  Cria uma unica fabrica aleatoria com crateras e depositos de Settings.\n"
-          << "  Falha se a fabrica ja existir, as dimensoes excederem Settings,\n"
-          << "  ou nao houver posicoes para os terrenos especiais.\n"
-          << "  Exemplo: fabrica 12 20\n";
-}
-
-ComandoCarrega::ComandoCarrega() : Comando("carrega") {}
+ComandoCarrega::ComandoCarrega()
+    : Comando("carrega", "carrega <nome-do-ficheiro>",
+        "  nome-do-ficheiro: ficheiro de mapa com dimensoes e caracteres . # % $ ~.\n"
+        "  Cria a fabrica a partir de mapa.\n"
+        "  Falha se a fabrica ja existir ou o mapa nao existir/for invalido.\n"
+        "  Exemplo: carrega exemplos/mapa1.txt\n") {}
+bool ComandoCarrega::exigeFabrica() const noexcept { return false; }
 
 bool ComandoCarrega::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 1, 1, erros);
@@ -50,15 +54,13 @@ void ComandoCarrega::executa(Interpretador& interpretador, const std::string& ar
     interpretador.carregaFabrica(separa(argumentos)[0], saida);
 }
 
-void ComandoCarrega::ajuda(std::ostream& saida) const {
-    saida << "carrega <nome-do-ficheiro>\n"
-          << "  nome-do-ficheiro: ficheiro de mapa com dimensoes e caracteres . # % $ ~.\n"
-          << "  Cria a fabrica a partir de mapa.\n"
-          << "  Falha se a fabrica ja existir ou o mapa nao existir/for invalido.\n"
-          << "  Exemplo: carrega exemplos/mapa1.txt\n";
-}
-
-ComandoLPosicao::ComandoLPosicao() : Comando("lposicao") {}
+ComandoLPosicao::ComandoLPosicao()
+    : Comando("lposicao", "lposicao <lc> [n]",
+        "  lc: duas letras minusculas (linha e coluna); n: raio inteiro nao negativo.\n"
+        "  Mostra terreno, quantidade do deposito e detalhes da maquina, incluindo os itens.\n"
+        "  Com raio, lista o quadrado centrado em lc ate aos limites do mapa.\n"
+        "  Falha sem fabrica, com posicao fora da grelha ou parametros invalidos.\n"
+        "  Exemplo: lposicao df 2\n") {}
 
 bool ComandoLPosicao::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -75,16 +77,9 @@ bool ComandoLPosicao::valida(const std::string& argumentos, std::ostream& erros)
 void ComandoLPosicao::executa(Interpretador& interpretador, const std::string& argumentos,
                              std::ostream& saida) const {
     const std::vector<std::string> p = separa(argumentos);
+    Coordenada pos;
+    lePosicao(p[0], pos);
     int raio = 0;
     if (p.size() == 2) numeroInteiro(p[1], raio);
-    interpretador.consultaPosicoes(p[0][0] - 'a', p[0][1] - 'a', raio, saida);
-}
-
-void ComandoLPosicao::ajuda(std::ostream& saida) const {
-    saida << "lposicao <lc> [n]\n"
-          << "  lc: duas letras minusculas (linha e coluna); n: raio inteiro nao negativo.\n"
-          << "  Mostra terreno, quantidade do deposito e detalhes da maquina, incluindo os itens.\n"
-          << "  Com raio, lista o quadrado centrado em lc ate aos limites do mapa.\n"
-          << "  Falha sem fabrica, com posicao fora da grelha ou parametros invalidos.\n"
-          << "  Exemplo: lposicao df 2\n";
+    interpretador.consultaPosicoes(pos, raio, saida);
 }

@@ -1,6 +1,7 @@
 #ifndef VISTAFABRICA_H
 #define VISTAFABRICA_H
 
+#include "../posicao/Coordenada.h"
 #include <iosfwd>
 
 class Fabrica;
@@ -12,9 +13,8 @@ public:
 
     void desenha(const Fabrica& fabrica, Ecra& ecra) const;
     void mostraEstado(const Fabrica& fabrica, std::ostream& saida) const;
-    bool consultaPosicoes(const Fabrica& fabrica, int linha, int coluna,
+    bool consultaPosicoes(const Fabrica& fabrica, Coordenada centro,
                          int raio, std::ostream& saida) const;
 };
 
 #endif
-            

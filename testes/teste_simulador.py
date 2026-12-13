@@ -15,7 +15,7 @@ def simula(mapa, comandos, extras=None):
         raiz = Path(pasta)
         (raiz / "mapa.txt").write_text(mapa, encoding="utf-8")
         for nome, conteudo in (extras or {}).items():
-            (raiz / nome).write_text(conteudo, encoding="utf-8")
+            (raiz / nome).write_text(conteudo, encoding="utf-8", newline="")
         resultado = subprocess.run(
             [EXECUTAVEL], input="\n".join(comandos + ["fim", ""]),
             text=True, capture_output=True, cwd=raiz, timeout=30,
@@ -45,7 +45,7 @@ class TestesBase(unittest.TestCase):
             "carrega mapa.txt", "executa a.txt", "estado",
         ], {"a.txt": "executa inexistente.txt\nexecuta b.txt\navanca\n",
             "b.txt": "executa ./a.txt\navanca\n"})
-        self.assertIn("inexistente.txt", out)
+        self.assertIn("nao foi possivel abrir o ficheiro 'inexistente.txt'", out)
         self.assertEqual(out.count("Erro: execucao recursiva"), 1)
         self.assertIn("Instante: 2\nCreditos: 1000", out)
 
@@ -173,6 +173,49 @@ class TestesBase(unittest.TestCase):
         self.assertEqual(out.count("Creditos: 990\nMaquinas: 2"), 2)
         self.assertNotIn("Erro:", out)
 
+    def test_perfuradora_em_solo_nao_avanca_progresso(self):
+        out = simula("1 1\n.\n", [
+            "carrega mapa.txt", "compra p aa d", "avanca 5", "lposicao aa",
+        ])
+        self.assertIn("aa: Solo | Perfuradora", out)
+        self.assertIn("progresso: 0/3", out)
+        self.assertNotIn("Extraiu", out)
+
+    def test_progresso_limitado_ao_atribuir_engenheiros(self):
+        out = simula("1 1\n.\n", [
+            "carrega mapa.txt", "compra l aa d", "avanca 4",
+            "contrata ana", "contrata bia", "atribui 1 aa", "atribui 2 aa",
+            "lposicao aa",
+        ])
+        self.assertIn("recarga: 2/2", out)
+        self.assertNotIn("recarga: 4/2", out)
+
+    def test_abandono_prioritario_no_painel_apos_eventos_anteriores(self):
+        out = simula("1 2\n%.\n", [
+            "carrega mapa.txt", "compra p aa d", "avanca 4",
+            *["contrata ana"] * 18,
+        ])
+        ultimo_ecra = out.rsplit("Engenheiro contratado.", 1)[-1]
+        self.assertIn("Todos os engenheiros abandonaram a fabrica", ultimo_ecra)
+
+    def test_executa_ficheiro_crlf(self):
+        out = simula("1 2\n..\n", [
+            "executa crlf.txt", "estado",
+        ], {"crlf.txt": "carrega mapa.txt\r\ncompra t aa d\r\n"})
+        self.assertIn("[crlf.txt:1] carrega mapa.txt\nFabrica carregada", out)
+        self.assertIn("Creditos: 995\nMaquinas: 1", out)
+        self.assertNotIn("\r", out)
+
+    def test_painel_mostra_multiplos_eventos_em_fabrica_alta(self):
+        mapa = "14 3\n" + ("...\n" * 14)
+        out = simula(mapa, [
+            "carrega mapa.txt", "contrata ana", "contrata bia",
+            "avanca",
+        ])
+        # Painel cresce com a fabrica (17 linhas -> 6 linhas de eventos)
+        self.assertIn("Salarios: -2 creditos", out)
+        self.assertNotIn("+ 1 eventos", out)
+
 
 @unittest.skipUnless(PERFIL == "determinista", "perfil determinista")
 class TestesProducao(unittest.TestCase):
@@ -201,7 +244,7 @@ class TestesProducao(unittest.TestCase):
             "avanca 6", "estado", "recupera durante", "lposicao cc",
             "avanca 6", "estado",
         ])
-        self.assertGreaterEqual(out.count("progresso: 1/5 | em producao"), 2)
+        self.assertGreaterEqual(out.count("progresso: 2/5 | em producao"), 2)
         self.assertEqual(out.count("Kit de habitat: 1"), 2)
         self.assertNotIn("Erro:", out)
 
@@ -277,6 +320,33 @@ class TestesProducao(unittest.TestCase):
         self.assertIn("Minerio de ferro: 0\n  Silicio bruto: 1", out)
         self.assertIn("Minerio de ferro: 1\n  Silicio bruto: 1", out)
         self.assertNotIn("Erro:", out)
+
+    def test_fila_cheia_simetrica_em_todas_as_direcoes(self):
+        cenarios = (
+            ("1 5\n%....\n", "aa", "ab", "ac", "ad", "ae", "d"),
+            ("1 5\n....%\n", "ae", "ad", "ac", "ab", "aa", "e"),
+            ("5 1\n%\n.\n.\n.\n.\n", "aa", "ba", "ca", "da", "ea", "b"),
+            ("5 1\n.\n.\n.\n.\n%\n", "ea", "da", "ca", "ba", "aa", "c"),
+        )
+        for mapa, p0, t1, t2, t3, t4, direcao in cenarios:
+            with self.subTest(direcao=direcao):
+                out = simula(mapa, [
+                    "carrega mapa.txt",
+                    f"compra p {p0} {direcao}",
+                    f"compra t {t1} {direcao}",
+                    f"compra t {t2} {direcao}",
+                    f"compra t {t3} {direcao}",
+                    "avanca 10",
+                    f"compra t {t4} {direcao}",
+                    "avanca",
+                    "estado",
+                ])
+                ultimo_estado = out.rsplit("Instante: 11\nCreditos:", 1)[-1]
+                self.assertIn(f"{t1}: Transportador | direcao: {direcao} | vazio", ultimo_estado)
+                self.assertIn(f"{t2}: Transportador | direcao: {direcao} | Minerio de ferro", ultimo_estado)
+                self.assertIn(f"{t3}: Transportador | direcao: {direcao} | Minerio de ferro", ultimo_estado)
+                self.assertIn(f"{t4}: Transportador | direcao: {direcao} | Minerio de ferro", ultimo_estado)
+                self.assertNotIn("Bloqueada", ultimo_estado)
 
 
 @unittest.skipUnless(PERFIL == "perdas", "perfil perdas")

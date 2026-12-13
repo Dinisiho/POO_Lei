@@ -10,6 +10,7 @@
 #include "../settings/Settings.h"
 #include "../vista/VistaFabrica.h"
 
+#include <exception>
 #include <ostream>
 #include <filesystem>
 #include <sstream>
@@ -49,7 +50,6 @@ Interpretador::~Interpretador() {
         delete comando;
     }
     delete fabrica;
-    for (const std::pair<const std::string, Fabrica*>& copia : salvaguardas) delete copia.second;
 }
 
 const Comando* Interpretador::procuraComando(const std::string& nome) const {
@@ -85,6 +85,12 @@ void Interpretador::processaLinha(const std::string& linha, std::ostream& saida)
 }
 
 void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& saida) {
+    FicheiroComandos novo{caminho, std::ifstream(caminho)};
+    if (!novo.entrada) {
+        saida << "Erro: nao foi possivel abrir o ficheiro '" << caminho << "'.\n";
+        return;
+    }
+
     for (const FicheiroComandos& ativo : ficheirosEmExecucao) {
         std::error_code erro;
         const bool mesmoFicheiro = std::filesystem::equivalent(ativo.caminho, caminho, erro);
@@ -98,12 +104,6 @@ void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& sa
         }
     }
 
-    FicheiroComandos novo{caminho, std::ifstream(caminho)};
-    if (!novo.entrada) {
-        saida << "Erro: nao foi possivel abrir o ficheiro '" << caminho << "'.\n";
-        return;
-    }
-
     const bool iniciaLeitura = ficheirosEmExecucao.empty();
     ficheirosEmExecucao.push_back(std::move(novo));
     if (!iniciaLeitura) return;
@@ -112,6 +112,7 @@ void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& sa
     while (!terminar && !ficheirosEmExecucao.empty()) {
         FicheiroComandos& ativo = ficheirosEmExecucao.back();
         if (std::getline(ativo.entrada, linha)) {
+            if (!linha.empty() && linha.back() == '\r') linha.pop_back();
             ++ativo.numeroLinha;
             saida << "[" << ativo.caminho << ":" << ativo.numeroLinha << "] " << linha << '\n';
             processaLinha(linha, saida);
@@ -129,12 +130,7 @@ void Interpretador::mostraAjuda(const std::string& nomeComando, std::ostream& sa
     if (nomeComando.empty()) {
         saida << "Comandos disponiveis:\n";
         for (const Comando* comando : comandos) {
-            std::ostringstream texto;
-            comando->ajuda(texto);
-            std::istringstream linhas(texto.str());
-            std::string sintaxe;
-            std::getline(linhas, sintaxe);
-            saida << "  " << sintaxe << '\n';
+            saida << "  " << comando->sintaxe() << '\n';
         }
         return;
     }
@@ -147,7 +143,7 @@ void Interpretador::mostraAjuda(const std::string& nomeComando, std::ostream& sa
     comando->ajuda(saida);
 }
 
-Fabrica& Interpretador::obtemFabrica() { return *fabrica; }
+Fabrica& Interpretador::obtemFabrica() noexcept { return *fabrica; }
 
 void Interpretador::criaFabrica(int linhas, int colunas, std::ostream& saida) {
     if (fabrica != nullptr) {
@@ -158,8 +154,8 @@ void Interpretador::criaFabrica(int linhas, int colunas, std::ostream& saida) {
         fabrica = new Fabrica(linhas, colunas);
         saida << "Fabrica criada: " << linhas << " x " << colunas << ".\n";
         mostraFabrica(saida);
-    } catch (const std::string& erro) {
-        saida << "Erro ao criar fabrica: " << erro << '\n';
+    } catch (const std::exception& erro) {
+        saida << "Erro ao criar fabrica: " << erro.what() << '\n';
     }
 }
 
@@ -172,15 +168,20 @@ void Interpretador::carregaFabrica(const std::string& caminho, std::ostream& sai
         fabrica = new Fabrica(caminho);
         saida << "Fabrica carregada de '" << caminho << "'.\n";
         mostraFabrica(saida);
-    } catch (const std::string& erro) {
-        saida << "Erro ao carregar fabrica: " << erro << '\n';
+    } catch (const std::exception& erro) {
+        saida << "Erro ao carregar fabrica: " << erro.what() << '\n';
     }
 }
 
-void Interpretador::consultaPosicoes(int linha, int coluna, int raio,
+void Interpretador::consultaPosicoes(Coordenada centro, int raio,
                                    std::ostream& saida) const {
     VistaFabrica vista;
-    vista.consultaPosicoes(*fabrica, linha, coluna, raio, saida);
+    vista.consultaPosicoes(*fabrica, centro, raio, saida);
+}
+
+void Interpretador::mostraEstado(std::ostream& saida) const {
+    VistaFabrica vista;
+    vista.mostraEstado(*fabrica, saida);
 }
 
 void Interpretador::mostraFabrica(std::ostream& saida) const {
@@ -190,38 +191,24 @@ void Interpretador::mostraFabrica(std::ostream& saida) const {
     Ecra ecra(altura, Settings::ecra_max_colunas);
     VistaFabrica vista;
     vista.desenha(*fabrica, ecra);
-    ecra.mostra(saida);
+    saida << ecra;
 }
 
-void Interpretador::termina() { terminar = true; }
-bool Interpretador::terminou() const { return terminar; }
+void Interpretador::termina() noexcept { terminar = true; }
+bool Interpretador::terminou() const noexcept { return terminar; }
 
 void Interpretador::grava(const std::string& nome, std::ostream& saida) {
-    Fabrica* copia = new Fabrica(*fabrica);
-    const std::map<std::string, Fabrica*>::iterator it = salvaguardas.find(nome);
-    if (it != salvaguardas.end()) {
-        delete it->second;
-        it->second = copia;
-    } else {
-        try {
-            salvaguardas.emplace(nome, copia);
-        } catch (...) {
-            delete copia;
-            throw;
-        }
-    }
+    salvaguardas.insert_or_assign(nome, *fabrica);
     saida << "Fabrica guardada em '" << nome << "'.\n";
 }
 
 void Interpretador::recupera(const std::string& nome, std::ostream& saida) {
-    const std::map<std::string, Fabrica*>::iterator it = salvaguardas.find(nome);
+    const auto it = salvaguardas.find(nome);
     if (it == salvaguardas.end()) {
         saida << "Erro: nao existe uma copia com o nome '" << nome << "'.\n";
         return;
     }
-    Fabrica* copia = new Fabrica(*it->second);
-    delete fabrica;
-    fabrica = copia;
+    *fabrica = it->second;
     saida << "Fabrica recuperada de '" << nome << "'.\n";
     mostraFabrica(saida);
 }

@@ -2,7 +2,7 @@
 #define TIPOS_MAQUINA_H
 
 #include "Maquina.h"
-#include "../settings/Settings.h"
+#include <array>
 #include <vector>
 
 class Perfuradora : public Maquina {
@@ -11,11 +11,11 @@ public:
     Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
+    int obtemCustoMelhoria() const noexcept override;
+    void melhora() override;
 
 private:
-    int obtemCustoMelhoria() const override;
-    void melhora() override;
-    int probabilidadePerda = Settings::perfuradora_prob_perda;
+    int probabilidadePerda;
     int progresso = 0;
     struct Entrada {
         ItemGuardado item;
@@ -32,7 +32,7 @@ class Transportador : public Maquina {
 public:
     explicit Transportador(char direcao);
     Maquina* clone() const override;
-    char obtemSimbolo() const override;
+    char obtemSimbolo() const noexcept override;
 
 private:
     struct Entrada {
@@ -70,26 +70,26 @@ public:
     Maquina* clone() const override;
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
-    int obtemCustoMelhoria() const override;
+    int obtemCustoMelhoria() const noexcept override;
     void melhora() override;
 
 private:
     struct Ingrediente {
-        Item::Tipo tipo;
+        ItemGuardado modelo;
         int necessario;
         int recebido;
     };
 
-    Ingrediente receita[3];
+    std::array<Ingrediente, 3> receita;
     int progresso = 0;
     int melhorias = 0;
-    int kitsProntos = 0;
+    std::vector<ItemGuardado> produzidos;
     bool emProducao = false;
     long long instanteInicio = 0;
     long long instanteConclusao = 0;
 
-    int obtemDuracao() const;
-    bool receitaCompleta() const;
+    int obtemDuracao() const noexcept;
+    bool receitaCompleta() const noexcept;
     bool recebe(const ItemGuardado& item, long long instante) override;
     ItemGuardado obtemSaida(long long instante) const override;
     void removeSaida() override;
@@ -103,14 +103,14 @@ public:
     void preparaInstante(Terreno& terreno, long long instante,
                          std::mt19937& gerador, std::string& evento) override;
     ItemGuardado recolheEnvio() override;
-    int obtemCustoMelhoria() const override;
+    int obtemCustoMelhoria() const noexcept override;
     void melhora() override;
 
 private:
     ItemGuardado conteudo;
     ItemGuardado envio;
     int recarga = 0;
-    int probabilidadePerda = Settings::lancador_prob_perda;
+    int probabilidadePerda;
     long long instanteEntrada = 0;
 
     bool recebe(const ItemGuardado& item, long long instante) override;

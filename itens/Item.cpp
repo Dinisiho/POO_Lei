@@ -2,23 +2,35 @@
 #include "TiposItem.h"
 
 #include <map>
+#include <ostream>
+#include <sstream>
 
-Item::Item(Tipo tipo, const std::string& nome, char simbolo, int valor)
-    : tipo(tipo), nome(nome), simbolo(simbolo), valor(valor) {}
+Item::Item(Tipo tipoItem, const std::string& nomeItem, char simboloItem, int valorItem)
+    : tipo(tipoItem), nome(nomeItem), simbolo(simboloItem), valor(valorItem) {}
 
-Item::Tipo Item::obtemTipo() const { return tipo; }
-const std::string& Item::obtemNome() const { return nome; }
-char Item::obtemSimbolo() const { return simbolo; }
-int Item::obtemValor() const { return valor; }
+Item::Tipo Item::obtemTipo() const noexcept { return tipo; }
+const std::string& Item::obtemNome() const noexcept { return nome; }
+char Item::obtemSimbolo() const noexcept { return simbolo; }
+int Item::obtemValor() const noexcept { return valor; }
 
 std::string Item::descricao() const {
-    return nome + " (" + simbolo + ", " + std::to_string(valor) + " creditos)";
+    std::ostringstream oss;
+    oss << *this;
+    return oss.str();
 }
 
-bool Item::materiaPrima() const { return false; }
+bool Item::operator==(const Item& outro) const noexcept {
+    return tipo == outro.tipo;
+}
+
+bool Item::operator!=(const Item& outro) const noexcept {
+    return !(*this == outro);
+}
+
+bool Item::materiaPrima() const noexcept { return false; }
 Item* Item::transformaEm() const { return nullptr; }
 
-Item* Item::cria(Tipo tipo) {
+const Item* Item::prototipo(Tipo tipoProcurado) noexcept {
     static const MinerioFerro ferro;
     static const SilicioBruto silicio;
     static const Gelo gelo;
@@ -32,6 +44,16 @@ Item* Item::cria(Tipo tipo) {
         {Tipo::Agua, &agua}, {Tipo::Kit, &kit},
     };
 
-    const std::map<Tipo, const Item*>::const_iterator it = prototipos.find(tipo);
-    return it != prototipos.end() ? it->second->clone() : nullptr;
+    const std::map<Tipo, const Item*>::const_iterator it = prototipos.find(tipoProcurado);
+    return it != prototipos.end() ? it->second : nullptr;
+}
+
+Item* Item::cria(Tipo tipoPedido) {
+    const Item* modelo = prototipo(tipoPedido);
+    return modelo != nullptr ? modelo->clone() : nullptr;
+}
+
+std::ostream& operator<<(std::ostream& saida, const Item& item) {
+    return saida << item.obtemNome() << " (" << item.obtemSimbolo()
+                 << ", " << item.obtemValor() << " creditos)";
 }

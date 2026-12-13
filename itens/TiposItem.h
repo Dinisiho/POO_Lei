@@ -5,7 +5,7 @@
 
 class MateriaPrima : public Item {
 public:
-    bool materiaPrima() const override;
+    bool materiaPrima() const noexcept override;
     Item* transformaEm() const override = 0;
 
 protected:

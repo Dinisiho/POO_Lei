@@ -1,12 +1,37 @@
 #include "Comando.h"
+#include "Interpretador.h"
+#include "../maquinas/Maquina.h"
 
 #include <ostream>
 #include <sstream>
 
-Comando::Comando(const std::string& nome) : nomeComando(nome) {}
+Comando::Comando(const std::string& nome, const std::string& sintaxe, const std::string& detalhe)
+    : nomeComando(nome), sintaxeComando(sintaxe), detalheAjuda(detalhe) {}
 
-const std::string& Comando::nome() const {
+const std::string& Comando::nome() const noexcept {
     return nomeComando;
+}
+
+const std::string& Comando::sintaxe() const noexcept {
+    return sintaxeComando;
+}
+
+void Comando::ajuda(std::ostream& saida) const {
+    saida << sintaxeComando << '\n' << detalheAjuda;
+}
+
+bool Comando::exigeFabrica() const noexcept {
+    return true;
+}
+
+void Comando::apresentaResultado(Interpretador& interpretador, const std::string& erro,
+                                 const std::string& confirmacao, std::ostream& saida) {
+    if (!erro.empty()) {
+        saida << "Erro: " << erro << '\n';
+        return;
+    }
+    saida << confirmacao << '\n';
+    interpretador.mostraFabrica(saida);
 }
 
 std::vector<std::string> Comando::separa(const std::string& argumentos) {
@@ -25,19 +50,21 @@ bool Comando::numeroInteiro(const std::string& texto, int& numero) {
     return (entrada >> numero) && !(entrada >> restante);
 }
 
-bool Comando::posicaoValida(const std::string& texto) {
-    return texto.size() == 2 &&
-           texto[0] >= 'a' && texto[0] <= 'z' &&
-           texto[1] >= 'a' && texto[1] <= 'z';
+bool Comando::lePosicao(const std::string& texto, Coordenada& destino) noexcept {
+    return Coordenada::tentaLer(texto, destino);
 }
 
-bool Comando::direcaoValida(const std::string& texto) {
-    return texto == "c" || texto == "b" || texto == "e" || texto == "d";
+bool Comando::posicaoValida(const std::string& texto) noexcept {
+    Coordenada destino;
+    return lePosicao(texto, destino);
+}
+
+bool Comando::direcaoValida(const std::string& texto) noexcept {
+    return texto.size() == 1 && Maquina::direcaoValida(texto[0]);
 }
 
 bool Comando::tipoMaquinaValido(const std::string& texto) {
-    return texto == "p" || texto == "t" || texto == "r" ||
-           texto == "o" || texto == "s" || texto == "l";
+    return texto.size() == 1 && Maquina::tipoValido(texto[0]);
 }
 
 bool Comando::quantidadeValida(const std::vector<std::string>& parametros,

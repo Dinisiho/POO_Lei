@@ -3,18 +3,19 @@
 #include "../fabrica/Fabrica.h"
 #include "../maquinas/Maquina.h"
 #include "../posicao/Posicao.h"
-#include "../terreno/terreno.h"
+#include "../terreno/Terreno.h"
 
 #include <ostream>
-#include <vector>
+#include <span>
 #include <string>
 
 namespace {
-    void mostraAssociacoes(const Fabrica& fabrica, const Maquina* maquina, std::ostream& saida) {
+    void mostraAssociacoes(const Fabrica& fabrica, Coordenada posicao, std::ostream& saida) {
         saida << " | engenheiros:";
         bool encontrou = false;
-        for (const Engenheiro& engenheiro : fabrica.obtemEngenheiros()) {
-            if (engenheiro.obtemMaquina() != maquina) continue;
+        for (const auto& [id, engenheiro] : fabrica.obtemEngenheiros()) {
+            (void)id;
+            if (!engenheiro.estaAssociado() || engenheiro.obtemPosicaoMaquina() != posicao) continue;
             saida << " " << engenheiro.obtemId() << " (" << engenheiro.obtemNome() << ")";
             encontrou = true;
         }
@@ -37,10 +38,10 @@ void VistaFabrica::desenha(const Fabrica& fabrica, Ecra& ecra) const {
     for (int linha = 0; linha < nLinhas; ++linha) {
         ecra.escreve(linha + 2, 1, char('A' + linha));
         for (int coluna = 0; coluna < nColunas; ++coluna) {
-            const Posicao& posicao = fabrica.obtemPosicao(linha, coluna);
+            const Posicao& posicao = fabrica[Coordenada(linha, coluna)];
             const Maquina* maquina = posicao.obtemMaquina();
             ecra.escreve(linha + 2, coluna + 2, maquina != nullptr
-                ? maquina->obtemSimbolo() : posicao.obtemTerreno().obterChar());
+                ? maquina->obtemSimbolo() : posicao.obtemTerreno().obtemSimbolo());
         }
     }
 
@@ -48,10 +49,11 @@ void VistaFabrica::desenha(const Fabrica& fabrica, Ecra& ecra) const {
     const int painelColuna = larguraMapa + 2;
     const int larguraPainel = ecra.obtemColunas() - painelColuna;
 
-    if (alturaPainel > ecra.obtemLinhas() || larguraPainel < 5) return;
-    ecra.desenhaMoldura(painelLinha, painelColuna, alturaPainel, larguraPainel);
+    const int alturaPainelEfetiva = ecra.obtemLinhas();
+    if (alturaPainelEfetiva < alturaPainel || larguraPainel < 5) return;
+    ecra.desenhaMoldura(painelLinha, painelColuna, alturaPainelEfetiva, larguraPainel);
     const int texto = painelColuna + 2;
-    const std::size_t larguraTexto = larguraPainel - 3;
+    const std::size_t larguraTexto = static_cast<std::size_t>(larguraPainel - 4);
     ecra.escreve(1, texto, ("Instante: " + std::to_string(fabrica.obtemInstante())).substr(0, larguraTexto));
     ecra.escreve(2, texto, ("Creditos: " + std::to_string(fabrica.obtemCreditos())).substr(0, larguraTexto));
     ecra.escreve(3, texto, ("Maquinas: " + std::to_string(fabrica.obtemNumeroMaquinas())).substr(0, larguraTexto));
@@ -65,15 +67,21 @@ void VistaFabrica::desenha(const Fabrica& fabrica, Ecra& ecra) const {
         " | Depositos esgotados: " + std::to_string(resumo.depositosEsgotados)).substr(0, larguraTexto));
     ecra.escreve(9, texto, ("Envios: " + std::to_string(resumo.envios) +
         " (+" + std::to_string(resumo.creditosEnvios) + " creditos)").substr(0, larguraTexto));
-    const std::vector<std::string>& eventos = fabrica.obtemEventos();
+    const std::span<const std::string> eventos = fabrica.obtemEventos();
+    const std::size_t linhasEventos = static_cast<std::size_t>(alturaPainelEfetiva - 11);
     if (eventos.empty()) {
         ecra.escreve(10, texto, std::string("Sem eventos").substr(0, larguraTexto));
-    } else {
-        ecra.escreve(10, texto, eventos.front().substr(0, larguraTexto));
-        if (eventos.size() > 1) {
-            ecra.escreve(11, texto, ("+ " + std::to_string(eventos.size() - 1) +
-                " eventos (estado)").substr(0, larguraTexto));
+    } else if (eventos.size() <= linhasEventos) {
+        for (std::size_t i = 0; i < eventos.size(); ++i) {
+            ecra.escreve(10 + int(i), texto, eventos[i].substr(0, larguraTexto));
         }
+    } else {
+        for (std::size_t i = 0; i + 1 < linhasEventos; ++i) {
+            ecra.escreve(10 + int(i), texto, eventos[i].substr(0, larguraTexto));
+        }
+        const std::size_t restantes = eventos.size() - (linhasEventos - 1);
+        ecra.escreve(10 + int(linhasEventos - 1), texto,
+            ("+ " + std::to_string(restantes) + " eventos (estado)").substr(0, larguraTexto));
     }
 }
 
@@ -83,59 +91,51 @@ void VistaFabrica::mostraEstado(const Fabrica& fabrica, std::ostream& saida) con
           << "\nMaquinas: " << fabrica.obtemNumeroMaquinas() << '\n';
     for (int i = 0; i < fabrica.obtemLinhas(); ++i) {
         for (int j = 0; j < fabrica.obtemColunas(); ++j) {
-            const Maquina* maquina = fabrica.obtemPosicao(i, j).obtemMaquina();
+            const Coordenada coord(i, j);
+            const Maquina* maquina = fabrica[coord].obtemMaquina();
             if (maquina == nullptr) continue;
-            saida << char('a' + i) << char('a' + j) << ": ";
+            saida << coord << ": ";
             maquina->descreve(saida, false);
-            mostraAssociacoes(fabrica, maquina, saida);
+            mostraAssociacoes(fabrica, coord, saida);
             saida << '\n';
         }
     }
     saida << "Engenheiros: " << fabrica.obtemEngenheiros().size() << '\n';
-    for (const Engenheiro& engenheiro : fabrica.obtemEngenheiros()) {
-        const std::string posicao = fabrica.localizaMaquina(engenheiro.obtemMaquina());
-        saida << "  " << engenheiro.obtemId() << " " << engenheiro.obtemNome()
-              << " | " << (posicao.empty() ? "livre" : posicao) << '\n';
+    for (const auto& [id, engenheiro] : fabrica.obtemEngenheiros()) {
+        (void)id;
+        saida << "  " << engenheiro << '\n';
     }
     saida << "Itens enviados com sucesso:\n";
     for (int i = 1; i < int(Item::Tipo::Total); ++i) {
-        saida << "  " << ItemGuardado(Item::Tipo(i))->obtemNome() << ": " << fabrica.obtemEnvios(Item::Tipo(i)) << '\n';
+        const Item* modelo = Item::prototipo(Item::Tipo(i));
+        if (modelo == nullptr) continue;
+        saida << "  " << modelo->obtemNome() << ": " << fabrica.obtemEnvios(Item::Tipo(i)) << '\n';
     }
     saida << "Eventos do ultimo instante:\n";
-    if (fabrica.obtemEventos().empty()) saida << "  Sem eventos\n";
-    for (const std::string& evento : fabrica.obtemEventos()) saida << "  " << evento << '\n';
+    const std::span<const std::string> eventos = fabrica.obtemEventos();
+    if (eventos.empty()) saida << "  Sem eventos\n";
+    for (const std::string& evento : eventos) saida << "  " << evento << '\n';
 }
 
-bool VistaFabrica::consultaPosicoes(const Fabrica& fabrica, int linha, int coluna,
+bool VistaFabrica::consultaPosicoes(const Fabrica& fabrica, Coordenada centro,
                                    int raio, std::ostream& saida) const {
-    if (!fabrica.contem(linha, coluna) || raio < 0) {
+    if (!fabrica.contem(centro) || raio < 0) {
         saida << "Posicao ou raio invalido.\n";
         return false;
     }
 
-    // Um raio maior que as dimensoes cobre toda a fabrica.
-    int raioMaximo = Settings::fabrica_max_linhas;
-    if (Settings::fabrica_max_colunas > raioMaximo) {
-        raioMaximo = Settings::fabrica_max_colunas;
-    }
-    if (raio > raioMaximo) raio = raioMaximo;
-
     for (int i = 0; i < fabrica.obtemLinhas(); ++i) {
         for (int j = 0; j < fabrica.obtemColunas(); ++j) {
-            int distanciaLinha = i - linha;
-            int distanciaColuna = j - coluna;
-            if (distanciaLinha < 0) distanciaLinha = -distanciaLinha;
-            if (distanciaColuna < 0) distanciaColuna = -distanciaColuna;
-            if (distanciaLinha > raio || distanciaColuna > raio) continue;
+            const Coordenada coord(i, j);
+            if (coord.distanciaTabuleiro(centro) > raio) continue;
 
-            const Posicao& posicao = fabrica.obtemPosicao(i, j);
-            saida << char('a' + i) << char('a' + j)
-                  << ": " << posicao.obtemTerreno().descricao();
+            const Posicao& posicao = fabrica[coord];
+            saida << coord << ": " << posicao.obtemTerreno();
             const Maquina* maquina = posicao.obtemMaquina();
             if (maquina != nullptr) {
                 saida << " | ";
                 maquina->descreve(saida, true);
-                mostraAssociacoes(fabrica, maquina, saida);
+                mostraAssociacoes(fabrica, coord, saida);
             }
             saida << '\n';
         }

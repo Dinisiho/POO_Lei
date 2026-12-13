@@ -1,24 +1,32 @@
 #ifndef ENGENHEIRO_H
 #define ENGENHEIRO_H
 
+#include "../posicao/Coordenada.h"
+#include <iosfwd>
 #include <string>
-
-class Maquina;
 
 class Engenheiro {
 public:
     explicit Engenheiro(const std::string& nome);
-    int obtemId() const;
-    const std::string& obtemNome() const;
-    const Maquina* obtemMaquina() const;
-    void atribui(const Maquina& maquina);
-    void liberta();
+    Engenheiro(const Engenheiro&) = default;
+    Engenheiro(Engenheiro&&) noexcept = default;
+    Engenheiro& operator=(const Engenheiro&) = delete;
+    Engenheiro& operator=(Engenheiro&&) = delete;
+    int obtemId() const noexcept;
+    const std::string& obtemNome() const noexcept;
+    bool estaAssociado() const noexcept;
+    Coordenada obtemPosicaoMaquina() const noexcept;
+    void atribui(Coordenada posicao) noexcept;
+    void liberta() noexcept;
 
 private:
     static int proximoId;
-    int id;
+    const int id;
     std::string nome;
-    const Maquina* maquina = nullptr;
+    bool associado = false;
+    Coordenada posicaoMaquina;
 };
+
+std::ostream& operator<<(std::ostream& saida, const Engenheiro& engenheiro);
 
 #endif

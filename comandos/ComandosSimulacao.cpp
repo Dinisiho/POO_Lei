@@ -1,26 +1,18 @@
 #include "ComandosSimulacao.h"
 #include "Interpretador.h"
 #include "../fabrica/Fabrica.h"
-#include "../vista/VistaFabrica.h"
 
 #include <ostream>
 #include <string>
 #include <vector>
 
-namespace {
-    void apresentaAlteracao(Interpretador& interpretador,
-                            const std::string& erro, const std::string& confirmacao,
-                            std::ostream& saida) {
-        if (!erro.empty()) {
-            saida << "Erro: " << erro << '\n';
-            return;
-        }
-        saida << confirmacao << '\n';
-        interpretador.mostraFabrica(saida);
-    }
-}
-
-ComandoCompra::ComandoCompra() : Comando("compra") {}
+ComandoCompra::ComandoCompra()
+    : Comando("compra", "compra <tipo> <lc> <dir>",
+        "  tipo: p perfuradora, t transportador, r refinaria, o oficina, s silo, l lancador.\n"
+        "  lc: duas letras (linha e coluna); dir: c cima, b baixo, e esquerda, d direita.\n"
+        "  Coloca a maquina e desconta o custo definido em Settings.\n"
+        "  Falha sem fabrica, sem saldo ou com posicao fora do mapa, ocupada ou cratera.\n"
+        "  Exemplo: compra t ce d\n") {}
 
 bool ComandoCompra::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -35,21 +27,19 @@ bool ComandoCompra::valida(const std::string& argumentos, std::ostream& erros) c
 void ComandoCompra::executa(Interpretador& interpretador, const std::string& argumentos,
                             std::ostream& saida) const {
     const std::vector<std::string> p = separa(argumentos);
-    const std::string erro = interpretador.obtemFabrica().compra(
-        p[0][0], p[1][0] - 'a', p[1][1] - 'a', p[2][0]);
-    apresentaAlteracao(interpretador, erro, "Maquina comprada.", saida);
+    Coordenada pos;
+    lePosicao(p[1], pos);
+    const std::string erro = interpretador.obtemFabrica().compra(p[0][0], pos, p[2][0]);
+    apresentaResultado(interpretador, erro, "Maquina comprada.", saida);
 }
 
-void ComandoCompra::ajuda(std::ostream& saida) const {
-    saida << "compra <tipo> <lc> <dir>\n"
-          << "  tipo: p perfuradora, t transportador, r refinaria, o oficina, s silo, l lancador.\n"
-          << "  lc: duas letras (linha e coluna); dir: c cima, b baixo, e esquerda, d direita.\n"
-          << "  Coloca a maquina e desconta o custo definido em Settings.\n"
-          << "  Falha sem fabrica, sem saldo ou com posicao fora do mapa, ocupada ou cratera.\n"
-          << "  Exemplo: compra t ce d\n";
-}
-
-ComandoVende::ComandoVende() : Comando("vende") {}
+ComandoVende::ComandoVende()
+    : Comando("vende", "vende <lc>",
+        "  lc: duas letras (linha e coluna).\n"
+        "  Remove a maquina e os seus itens e devolve a percentagem do custo de Settings.\n"
+        "  O valor devolvido e arredondado por defeito para creditos inteiros.\n"
+        "  Falha sem fabrica, com posicao fora do mapa ou sem maquina nessa posicao.\n"
+        "  Exemplo: vende ce\n") {}
 
 bool ComandoVende::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -64,20 +54,17 @@ bool ComandoVende::valida(const std::string& argumentos, std::ostream& erros) co
 void ComandoVende::executa(Interpretador& interpretador, const std::string& argumentos,
                            std::ostream& saida) const {
     const std::vector<std::string> p = separa(argumentos);
-    const std::string erro = interpretador.obtemFabrica().vende(p[0][0] - 'a', p[0][1] - 'a');
-    apresentaAlteracao(interpretador, erro, "Maquina vendida.", saida);
+    Coordenada pos;
+    lePosicao(p[0], pos);
+    const std::string erro = interpretador.obtemFabrica().vende(pos);
+    apresentaResultado(interpretador, erro, "Maquina vendida.", saida);
 }
 
-void ComandoVende::ajuda(std::ostream& saida) const {
-    saida << "vende <lc>\n"
-          << "  lc: duas letras (linha e coluna).\n"
-          << "  Remove a maquina e os seus itens e devolve a percentagem do custo de Settings.\n"
-          << "  O valor devolvido e arredondado por defeito para creditos inteiros.\n"
-          << "  Falha sem fabrica, com posicao fora do mapa ou sem maquina nessa posicao.\n"
-          << "  Exemplo: vende ce\n";
-}
-
-ComandoRoda::ComandoRoda() : Comando("roda") {}
+ComandoRoda::ComandoRoda()
+    : Comando("roda", "roda <lc> <dir>",
+        "  lc: duas letras (linha e coluna); dir: c cima, b baixo, e esquerda, d direita.\n"
+        "  Muda a direcao de saida. Falha sem fabrica ou sem maquina na posicao indicada.\n"
+        "  Exemplo: roda ce b\n") {}
 
 bool ComandoRoda::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -92,18 +79,18 @@ bool ComandoRoda::valida(const std::string& argumentos, std::ostream& erros) con
 void ComandoRoda::executa(Interpretador& interpretador, const std::string& argumentos,
                           std::ostream& saida) const {
     const std::vector<std::string> p = separa(argumentos);
-    const std::string erro = interpretador.obtemFabrica().roda(p[0][0] - 'a', p[0][1] - 'a', p[1][0]);
-    apresentaAlteracao(interpretador, erro, "Direcao atualizada.", saida);
+    Coordenada pos;
+    lePosicao(p[0], pos);
+    const std::string erro = interpretador.obtemFabrica().roda(pos, p[1][0]);
+    apresentaResultado(interpretador, erro, "Direcao atualizada.", saida);
 }
 
-void ComandoRoda::ajuda(std::ostream& saida) const {
-    saida << "roda <lc> <dir>\n"
-          << "  lc: duas letras (linha e coluna); dir: c cima, b baixo, e esquerda, d direita.\n"
-          << "  Muda a direcao de saida. Falha sem fabrica ou sem maquina na posicao indicada.\n"
-          << "  Exemplo: roda ce b\n";
-}
-
-ComandoAvanca::ComandoAvanca() : Comando("avanca") {}
+ComandoAvanca::ComandoAvanca()
+    : Comando("avanca", "avanca [n]",
+        "  n: inteiro positivo opcional (por omissao: 1).\n"
+        "  Executa n instantes, com atuacao das maquinas e novo ecra em cada um.\n"
+        "  Falha sem fabrica, com n invalido ou com argumentos a mais.\n"
+        "  Exemplo: avanca 10\n") {}
 
 bool ComandoAvanca::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -127,15 +114,12 @@ void ComandoAvanca::executa(Interpretador& interpretador, const std::string& arg
     }
 }
 
-void ComandoAvanca::ajuda(std::ostream& saida) const {
-    saida << "avanca [n]\n"
-          << "  n: inteiro positivo opcional (por omissao: 1).\n"
-          << "  Executa n instantes, com atuacao das maquinas e novo ecra em cada um.\n"
-          << "  Falha sem fabrica, com n invalido ou com argumentos a mais.\n"
-          << "  Exemplo: avanca 10\n";
-}
-
-ComandoEstado::ComandoEstado() : Comando("estado") {}
+ComandoEstado::ComandoEstado()
+    : Comando("estado", "estado",
+        "  Sem parametros. Lista instante, saldo, maquinas com posicao, direcao e conteudo,\n"
+        "  engenheiros e associacoes, envios com sucesso por tipo e eventos recentes.\n"
+        "  Falha sem fabrica ou com argumentos a mais.\n"
+        "  Exemplo: estado\n") {}
 
 bool ComandoEstado::valida(const std::string& argumentos, std::ostream& erros) const {
     return quantidadeValida(separa(argumentos), 0, 0, erros);
@@ -143,18 +127,16 @@ bool ComandoEstado::valida(const std::string& argumentos, std::ostream& erros) c
 
 void ComandoEstado::executa(Interpretador& interpretador, const std::string&,
                             std::ostream& saida) const {
-    VistaFabrica().mostraEstado(interpretador.obtemFabrica(), saida);
+    interpretador.mostraEstado(saida);
 }
 
-void ComandoEstado::ajuda(std::ostream& saida) const {
-    saida << "estado\n"
-          << "  Sem parametros. Lista instante, saldo, maquinas com posicao, direcao e conteudo,\n"
-          << "  engenheiros e associacoes, envios com sucesso por tipo e eventos recentes.\n"
-          << "  Falha sem fabrica ou com argumentos a mais.\n"
-          << "  Exemplo: estado\n";
-}
-
-ComandoMelhora::ComandoMelhora() : Comando("melhora") {}
+ComandoMelhora::ComandoMelhora()
+    : Comando("melhora", "melhora <lc>",
+        "  lc: posicao de duas letras minusculas.\n"
+        "  Melhora a maquina e desconta o custo definido em Settings.\n"
+        "  Reduz a perda na perfuradora, silo e lancador, ou a duracao da oficina.\n"
+        "  Falha sem fabrica, maquina, saldo ou melhoria disponivel.\n"
+        "  Exemplo: melhora hi\n") {}
 
 bool ComandoMelhora::valida(const std::string& argumentos, std::ostream& erros) const {
     const std::vector<std::string> p = separa(argumentos);
@@ -166,19 +148,11 @@ bool ComandoMelhora::valida(const std::string& argumentos, std::ostream& erros) 
     return true;
 }
 
-
 void ComandoMelhora::executa(Interpretador& interpretador, const std::string& argumentos,
                             std::ostream& saida) const {
     const std::vector<std::string> p = separa(argumentos);
-    const std::string erro = interpretador.obtemFabrica().melhora(p[0][0] - 'a', p[0][1] - 'a');
-    apresentaAlteracao(interpretador, erro, "Maquina melhorada.", saida);
-}
-
-void ComandoMelhora::ajuda(std::ostream& saida) const {
-    saida << "melhora <lc>\n"
-          << "  lc: posicao de duas letras minusculas.\n"
-          << "  Melhora a maquina e desconta o custo definido em Settings.\n"
-          << "  Reduz a perda na perfuradora, silo e lancador, ou a duracao da oficina.\n"
-          << "  Falha sem fabrica, maquina, saldo ou melhoria disponivel.\n"
-          << "  Exemplo: melhora hi\n";
+    Coordenada pos;
+    lePosicao(p[0], pos);
+    const std::string erro = interpretador.obtemFabrica().melhora(pos);
+    apresentaResultado(interpretador, erro, "Maquina melhorada.", saida);
 }

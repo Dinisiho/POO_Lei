@@ -13,8 +13,10 @@ add_executable(TrabalhoPOO
         fabrica/Fabrica.cpp
         engenheiros/Engenheiro.h
         engenheiros/Engenheiro.cpp
-        terreno/terreno.cpp
-        terreno/terreno.h
+        terreno/Terreno.cpp
+        terreno/Terreno.h
+        posicao/Coordenada.cpp
+        posicao/Coordenada.h
         posicao/Posicao.cpp
         posicao/Posicao.h
         vista/VistaFabrica.h
@@ -45,9 +47,41 @@ add_executable(TrabalhoPOO
         maquinas/Silo.h
         maquinas/Silo.cpp)
 
+if(MSVC)
+    target_compile_options(TrabalhoPOO PRIVATE /W4)
+else()
+    target_compile_options(TrabalhoPOO PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Woverloaded-virtual -Wnon-virtual-dtor)
+endif()
+
 include(CTest)
 if(BUILD_TESTING)
     add_executable(TesteItens testes/teste_itens.cpp
-            itens/Item.cpp itens/TiposItem.cpp itens/ItemGuardado.cpp)
+            itens/Item.cpp itens/TiposItem.cpp itens/ItemGuardado.cpp
+            posicao/Coordenada.cpp)
+    if(MSVC)
+        target_compile_options(TesteItens PRIVATE /W4)
+    else()
+        target_compile_options(TesteItens PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Woverloaded-virtual -Wnon-virtual-dtor)
+    endif()
     add_test(NAME HierarquiaItens COMMAND TesteItens)
+
+    add_executable(TesteCore testes/teste_core.cpp
+            ecra/Ecra.cpp
+            fabrica/Fabrica.cpp
+            engenheiros/Engenheiro.cpp
+            terreno/Terreno.cpp
+            posicao/Coordenada.cpp
+            posicao/Posicao.cpp
+            itens/Item.cpp
+            itens/TiposItem.cpp
+            itens/ItemGuardado.cpp
+            maquinas/Maquina.cpp
+            maquinas/TiposMaquina.cpp
+            maquinas/Silo.cpp)
+    if(MSVC)
+        target_compile_options(TesteCore PRIVATE /W4)
+    else()
+        target_compile_options(TesteCore PRIVATE -Wall -Wextra -Wpedantic -Wshadow -Woverloaded-virtual -Wnon-virtual-dtor)
+    endif()
+    add_test(NAME CorePOO COMMAND TesteCore)
 endif()

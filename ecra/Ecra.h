@@ -28,15 +28,15 @@ public:
     void escreve(int linha, int coluna, const std::string &texto);
 
     // Desenha uma moldura retangular
-    void desenhaMoldura(long long linha, long long coluna, int altura, int largura);
+    void desenhaMoldura(int linha, int coluna, int altura, int largura);
 
     // Apresenta o conteúdo do buffer na consola
     void mostra(std::ostream& saida) const;
 
     // Consulta as dimensões utilizadas
-    int obtemLinhas() const;
+    int obtemLinhas() const noexcept;
 
-    int obtemColunas() const;
+    int obtemColunas() const noexcept;
 
 private:
     char buffer[Settings::ecra_max_linhas][Settings::ecra_max_colunas];
@@ -48,7 +48,9 @@ private:
     int cursorColuna;
 
     // Verifica se uma posição está dentro dos limites
-    bool posicaoValida(int linha, int coluna) const;
+    bool posicaoValida(int linha, int coluna) const noexcept;
 };
+
+std::ostream& operator<<(std::ostream& saida, const Ecra& ecra);
 
 #endif

@@ -1,6 +1,7 @@
 #ifndef ITEM_H
 #define ITEM_H
 
+#include <iosfwd>
 #include <string>
 
 class Item {
@@ -9,14 +10,18 @@ public:
 
     virtual ~Item() = default;
     virtual Item* clone() const = 0;
-    virtual bool materiaPrima() const;
+    virtual bool materiaPrima() const noexcept;
     virtual Item* transformaEm() const;
-    Tipo obtemTipo() const;
-    const std::string& obtemNome() const;
-    char obtemSimbolo() const;
-    int obtemValor() const;
+    Tipo obtemTipo() const noexcept;
+    const std::string& obtemNome() const noexcept;
+    char obtemSimbolo() const noexcept;
+    int obtemValor() const noexcept;
     std::string descricao() const;
 
+    bool operator==(const Item& outro) const noexcept;
+    bool operator!=(const Item& outro) const noexcept;
+
+    static const Item* prototipo(Tipo tipo) noexcept;
     static Item* cria(Tipo tipo);
 
 protected:
@@ -28,5 +33,7 @@ private:
     char simbolo;
     int valor;
 };
+
+std::ostream& operator<<(std::ostream& saida, const Item& item);
 
 #endif

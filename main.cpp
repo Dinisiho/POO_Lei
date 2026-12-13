@@ -11,13 +11,11 @@ int main() {
 
         std::string linha;
         while (!interpretador.terminou() && std::getline(std::cin, linha)) {
+            if (!linha.empty() && linha.back() == '\r') linha.pop_back();
             interpretador.processaLinha(linha, std::cout);
         }
     } catch (const std::exception& erro) {
         std::cerr << "Erro inesperado: " << erro.what() << '\n';
-        return 1;
-    } catch (const std::string& erro) {
-        std::cerr << "Erro inesperado: " << erro << '\n';
         return 1;
     }
     return 0;

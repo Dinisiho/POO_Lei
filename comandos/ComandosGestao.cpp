@@ -6,17 +6,8 @@
 #include <string>
 #include <vector>
 
-ComandoComAjuda::ComandoComAjuda(const std::string& nome,
-                                 const std::string& descricao)
-    : Comando(nome), descricaoAjuda(descricao) {}
-
-void ComandoComAjuda::ajuda(std::ostream& saida) const {
-    saida << descricaoAjuda;
-}
-
 ComandoContrata::ComandoContrata()
-    : ComandoComAjuda("contrata",
-        "contrata <nome>\n"
+    : Comando("contrata", "contrata <nome>",
         "  nome: uma palavra para identificar o engenheiro.\n"
         "  Contrata um engenheiro livre, com ID unico e salario por instante. O nome pode repetir-se.\n"
         "  Falha sem fabrica ou sem creditos suficientes.\n"
@@ -27,8 +18,7 @@ bool ComandoContrata::valida(const std::string& argumentos, std::ostream& erros)
 }
 
 ComandoAtribui::ComandoAtribui()
-    : ComandoComAjuda("atribui",
-        "atribui <id> <lc>\n"
+    : Comando("atribui", "atribui <id> <lc>",
         "  id: numero inteiro positivo do engenheiro; lc: posicao.\n"
         "  Associa o engenheiro a uma maquina da fabrica, retirando-o da anterior, se existir.\n"
         "  Falha sem fabrica, engenheiro ou maquina validos.\n"
@@ -46,8 +36,7 @@ bool ComandoAtribui::valida(const std::string& argumentos, std::ostream& erros) 
 }
 
 ComandoDespede::ComandoDespede()
-    : ComandoComAjuda("despede",
-        "despede <id>\n"
+    : Comando("despede", "despede <id>",
         "  id: numero inteiro positivo do engenheiro.\n"
         "  Remove o engenheiro da fabrica e deixa de pagar salario.\n"
         "  Falha sem fabrica ou com identificador inexistente.\n"
@@ -65,8 +54,7 @@ bool ComandoDespede::valida(const std::string& argumentos, std::ostream& erros) 
 }
 
 ComandoGrava::ComandoGrava()
-    : ComandoComAjuda("grava",
-        "grava <nome>\n"
+    : Comando("grava", "grava <nome>",
         "  nome: identificador da copia da fabrica em memoria.\n"
         "  Guarda em memoria uma copia independente da fabrica, sem associacoes dos engenheiros.\n"
         "  Substitui a copia anterior se o nome ja existir.\n"
@@ -78,8 +66,7 @@ bool ComandoGrava::valida(const std::string& argumentos, std::ostream& erros) co
 }
 
 ComandoRecupera::ComandoRecupera()
-    : ComandoComAjuda("recupera",
-        "recupera <nome>\n"
+    : Comando("recupera", "recupera <nome>",
         "  nome: identificador de copia existente em memoria.\n"
         "  Recupera a copia sem a eliminar, deixando os engenheiros livres.\n"
         "  Falha sem fabrica, sem copia com o nome indicado ou com parametros invalidos.\n"
@@ -89,24 +76,10 @@ bool ComandoRecupera::valida(const std::string& argumentos, std::ostream& erros)
     return quantidadeValida(separa(argumentos), 1, 1, erros);
 }
 
-
-
-namespace {
-    void apresentaGestao(Interpretador& interpretador, const std::string& erro,
-                         const std::string& mensagem, std::ostream& saida) {
-        if (!erro.empty()) {
-            saida << "Erro: " << erro << '\n';
-            return;
-        }
-        saida << mensagem << '\n';
-        interpretador.mostraFabrica(saida);
-    }
-}
-
 void ComandoContrata::executa(Interpretador& interpretador, const std::string& argumentos,
                               std::ostream& saida) const {
     const std::string erro = interpretador.obtemFabrica().contrata(separa(argumentos)[0]);
-    apresentaGestao(interpretador, erro, "Engenheiro contratado.", saida);
+    apresentaResultado(interpretador, erro, "Engenheiro contratado.", saida);
 }
 
 void ComandoAtribui::executa(Interpretador& interpretador, const std::string& argumentos,
@@ -114,9 +87,10 @@ void ComandoAtribui::executa(Interpretador& interpretador, const std::string& ar
     const std::vector<std::string> p = separa(argumentos);
     int id = 0;
     numeroInteiro(p[0], id);
-    const std::string erro = interpretador.obtemFabrica().atribui(
-        id, p[1][0] - 'a', p[1][1] - 'a');
-    apresentaGestao(interpretador, erro, "Engenheiro atribuido.", saida);
+    Coordenada pos;
+    lePosicao(p[1], pos);
+    const std::string erro = interpretador.obtemFabrica().atribui(id, pos);
+    apresentaResultado(interpretador, erro, "Engenheiro atribuido.", saida);
 }
 
 void ComandoDespede::executa(Interpretador& interpretador, const std::string& argumentos,
@@ -124,7 +98,7 @@ void ComandoDespede::executa(Interpretador& interpretador, const std::string& ar
     int id = 0;
     numeroInteiro(separa(argumentos)[0], id);
     const std::string erro = interpretador.obtemFabrica().despede(id);
-    apresentaGestao(interpretador, erro, "Engenheiro despedido.", saida);
+    apresentaResultado(interpretador, erro, "Engenheiro despedido.", saida);
 }
 
 void ComandoGrava::executa(Interpretador& interpretador, const std::string& argumentos,

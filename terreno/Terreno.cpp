@@ -1,6 +1,8 @@
-#include "terreno.h"
+#include "Terreno.h"
 
 #include <map>
+#include <ostream>
+#include <sstream>
 
 namespace {
     struct Recurso {
@@ -21,28 +23,33 @@ namespace {
 
 Terreno* Terreno::cria(char tipo, int quantidade) {
     if (tipo == '#') return new Cratera();
-    if (procuraRecurso(tipo) != nullptr) return new Deposito(tipo, quantidade);
+    if (procuraRecurso(tipo) != nullptr && quantidade > 0) return new Deposito(tipo, quantidade);
     return new Solo();
 }
 
-bool Terreno::permiteMaquina() const { return true; }
+bool Terreno::permiteMaquina() const noexcept { return true; }
+bool Terreno::temRecurso() const noexcept { return false; }
 ItemGuardado Terreno::extrai() { return {}; }
-bool Terreno::esgotado() const { return false; }
-bool Cratera::permiteMaquina() const { return false; }
+bool Terreno::esgotado() const noexcept { return false; }
+bool Cratera::permiteMaquina() const noexcept { return false; }
 
-char Solo::obterChar() const {
+std::ostream& operator<<(std::ostream& saida, const Terreno& terreno) {
+    return saida << terreno.descricao();
+}
+
+char Solo::obtemSimbolo() const noexcept {
     return ' ';
 }
 
-char Cratera::obterChar() const {
+char Cratera::obtemSimbolo() const noexcept {
     return '#';
 }
 
-Deposito::Deposito(char tipo, int qInicial)
-    : tipoRecurso(tipo), qRestante(qInicial) {
+Deposito::Deposito(char tipo, int qInicial) noexcept
+    : tipoRecurso(tipo), qRestante(qInicial > 0 ? qInicial : 0) {
 }
 
-char Deposito::obterChar() const {
+char Deposito::obtemSimbolo() const noexcept {
     return tipoRecurso;
 }
 
@@ -54,8 +61,12 @@ std::string Cratera::descricao() const {
     return "Cratera";
 }
 
-int Deposito::obtemQuantidade() const {
+int Deposito::obtemQuantidade() const noexcept {
     return qRestante;
+}
+
+bool Deposito::temRecurso() const noexcept {
+    return !esgotado();
 }
 
 ItemGuardado Deposito::extrai() {
@@ -67,12 +78,14 @@ ItemGuardado Deposito::extrai() {
     return item;
 }
 
-bool Deposito::esgotado() const { return qRestante <= 0; }
+bool Deposito::esgotado() const noexcept { return qRestante <= 0; }
 
 std::string Deposito::descricao() const {
     const Recurso* recurso = procuraRecurso(tipoRecurso);
     const std::string nome = recurso != nullptr ? recurso->nome : "desconhecido";
-    return "Deposito de " + nome + " (" + std::to_string(qRestante) + " unidades)";
+    std::ostringstream oss;
+    oss << "Deposito de " << nome << " (" << qRestante << " unidades)";
+    return oss.str();
 }
 
 Terreno* Solo::clone() const { return new Solo(*this); }

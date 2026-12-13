@@ -40,13 +40,14 @@ void Ecra::posiciona(int linha, int coluna) {
 }
 
 void Ecra::escreve(char caracter) {
-    if (!posicaoValida(cursorLinha, cursorColuna))
+    if (cursorLinha < 0 || cursorLinha >= linhasUsadas || cursorColuna >= colunasUsadas)
         return;
 
-    buffer[cursorLinha][cursorColuna] = caracter;
+    if (cursorColuna >= 0) {
+        buffer[cursorLinha][cursorColuna] = caracter;
+    }
 
     ++cursorColuna;
-
 
     if (cursorColuna >= colunasUsadas) {
         cursorColuna = 0;
@@ -77,19 +78,16 @@ void Ecra::escreve(int linha, int coluna, char caracter) {
 }
 
 void Ecra::escreve(int linha, int coluna, const std::string& texto) {
-    if (!posicaoValida(linha, coluna))
-        return;
-
     posiciona(linha, coluna);
     escreve(texto);
 }
 
-void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int largura) {
+void Ecra::desenhaMoldura(int linha, int coluna, int altura, int largura) {
     if (altura <= 0 || largura <= 0 || linha >= linhasUsadas || coluna >= colunasUsadas)
         return;
 
-    const long long ultimaLinha = linha + (altura - 1);
-    const long long ultimaColuna = coluna + (largura - 1);
+    const long long ultimaLinha = static_cast<long long>(linha) + (altura - 1);
+    const long long ultimaColuna = static_cast<long long>(coluna) + (largura - 1);
 
 
     for (int j = 0; j < colunasUsadas; ++j) {
@@ -122,23 +120,32 @@ void Ecra::desenhaMoldura(long long linha, long long coluna, int altura, int lar
 }
 
 void Ecra::mostra(std::ostream& saida) const {
+    std::string texto;
+    texto.reserve(static_cast<std::size_t>(linhasUsadas) *
+                  static_cast<std::size_t>(colunasUsadas + 1));
     for (int i = 0; i < linhasUsadas; ++i) {
-        saida.write(buffer[i], colunasUsadas);
-        saida.put('\n');
+        texto.append(buffer[i], static_cast<std::size_t>(colunasUsadas));
+        texto.push_back('\n');
     }
+    saida << texto;
 }
 
-int Ecra::obtemLinhas() const {
+int Ecra::obtemLinhas() const noexcept {
     return linhasUsadas;
 }
 
-int Ecra::obtemColunas() const {
+int Ecra::obtemColunas() const noexcept {
     return colunasUsadas;
 }
 
-bool Ecra::posicaoValida(int linha, int coluna) const {
+bool Ecra::posicaoValida(int linha, int coluna) const noexcept {
     return linha >= 0 &&
         linha < linhasUsadas &&
         coluna >= 0 &&
         coluna < colunasUsadas;
+}
+
+std::ostream& operator<<(std::ostream& saida, const Ecra& ecra) {
+    ecra.mostra(saida);
+    return saida;
 }

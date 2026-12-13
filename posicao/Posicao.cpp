@@ -1,12 +1,14 @@
 #include "Posicao.h"
 #include "../maquinas/Maquina.h"
-#include "../terreno/terreno.h"
+#include "../terreno/Terreno.h"
+
+#include <utility>
 
 Posicao::Posicao(char tipoTerreno, int quantidade)
     : terreno(Terreno::cria(tipoTerreno, quantidade)) {}
 
 Posicao::Posicao(const Posicao& outra)
-    : terreno(outra.terreno->clone()) {
+    : terreno(outra.terreno != nullptr ? outra.terreno->clone() : nullptr) {
     try {
         if (outra.maquina != nullptr) maquina = outra.maquina->clone();
     } catch (...) {
@@ -15,19 +17,31 @@ Posicao::Posicao(const Posicao& outra)
     }
 }
 
+Posicao::Posicao(Posicao&& outra) noexcept
+    : terreno(outra.terreno), maquina(outra.maquina) {
+    outra.terreno = nullptr;
+    outra.maquina = nullptr;
+}
+
+Posicao& Posicao::operator=(Posicao outra) noexcept {
+    std::swap(terreno, outra.terreno);
+    std::swap(maquina, outra.maquina);
+    return *this;
+}
+
 Posicao::~Posicao() {
     delete maquina;
     delete terreno;
 }
 
-const Terreno& Posicao::obtemTerreno() const {
+const Terreno& Posicao::obtemTerreno() const noexcept {
     return *terreno;
 }
 
-Maquina* Posicao::obtemMaquina() { return maquina; }
-const Maquina* Posicao::obtemMaquina() const { return maquina; }
+Maquina* Posicao::obtemMaquina() noexcept { return maquina; }
+const Maquina* Posicao::obtemMaquina() const noexcept { return maquina; }
 
-bool Posicao::instalaMaquina(Maquina* nova) {
+bool Posicao::instalaMaquina(Maquina* nova) noexcept {
     if (nova == nullptr || maquina != nullptr || !terreno->permiteMaquina())
         return false;
     maquina = nova;
@@ -40,7 +54,7 @@ void Posicao::preparaInstante(long long instante, std::mt19937& gerador,
         maquina->preparaInstante(*terreno, instante, gerador, evento);
 }
 
-void Posicao::removeMaquina() {
+void Posicao::removeMaquina() noexcept {
     delete maquina;
     maquina = nullptr;
 }

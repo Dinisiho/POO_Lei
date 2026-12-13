@@ -3,82 +3,91 @@
 #include "TiposMaquina.h"
 #include "../settings/Settings.h"
 
+#include <array>
 #include <map>
 #include <ostream>
 
 namespace {
     struct Direcao {
-        int deltaLinha;
-        int deltaColuna;
+        char codigo;
+        Coordenada deslocamento;
         char seta;
     };
 
-    const Direcao* procuraDirecao(char codigo) {
-        static const std::map<char, Direcao> direcoes{
-            {'c', {-1, 0, '^'}},
-            {'b', {1, 0, 'v'}},
-            {'e', {0, -1, '<'}},
-            {'d', {0, 1, '>'}},
+    const Direcao* procuraDirecao(char codigo) noexcept {
+        static const std::array<Direcao, 4> direcoes{{
+            {'c', Coordenada(-1, 0), '^'},
+            {'b', Coordenada(1, 0), 'v'},
+            {'e', Coordenada(0, -1), '<'},
+            {'d', Coordenada(0, 1), '>'},
+        }};
+        for (const Direcao& direcao : direcoes) {
+            if (direcao.codigo == codigo) return &direcao;
+        }
+        return nullptr;
+    }
+
+    const Maquina* procuraPrototipo(char tipo) {
+        // Os prototipos fornecem o estado inicial de cada tipo.
+        static const Perfuradora perfuradora('d');
+        static const Transportador transportador('d');
+        static const Refinaria refinaria('d');
+        static const Oficina oficina('d');
+        static const Silo silo('d');
+        static const Lancador lancador('d');
+        static const std::map<char, const Maquina*> prototipos{
+            {'p', &perfuradora}, {'t', &transportador}, {'r', &refinaria},
+            {'o', &oficina}, {'s', &silo}, {'l', &lancador},
         };
-        const std::map<char, Direcao>::const_iterator it = direcoes.find(codigo);
-        return it != direcoes.end() ? &it->second : nullptr;
+        const auto it = prototipos.find(tipo);
+        return it != prototipos.end() ? it->second : nullptr;
     }
 }
 
-Maquina::Maquina(const std::string& nome, char simbolo, int custo, char direcao)
-    : nome(nome), simbolo(simbolo), custo(custo), direcao(direcao) {}
+Maquina::Maquina(const std::string& nomeMaquina, char simboloMaquina, int custoMaquina, char direcaoMaquina)
+    : nome(nomeMaquina), simbolo(simboloMaquina), custo(custoMaquina), direcao(direcaoMaquina) {}
 
 Maquina::Maquina(const Maquina& outra)
     : nome(outra.nome), simbolo(outra.simbolo),
       custo(outra.custo), direcao(outra.direcao) {}
 
-Maquina* Maquina::cria(char tipo, char direcao) {
-    if (!direcaoValida(direcao)) return nullptr;
-
-    // Os prototipos fornecem o estado inicial de cada tipo.
-    static const Perfuradora perfuradora('d');
-    static const Transportador transportador('d');
-    static const Refinaria refinaria('d');
-    static const Oficina oficina('d');
-    static const Silo silo('d');
-    static const Lancador lancador('d');
-    static const std::map<char, const Maquina*> prototipos{
-        {'p', &perfuradora}, {'t', &transportador}, {'r', &refinaria},
-        {'o', &oficina}, {'s', &silo}, {'l', &lancador},
-    };
-
-    const std::map<char, const Maquina*>::const_iterator it = prototipos.find(tipo);
-    if (it == prototipos.end()) return nullptr;
-    Maquina* maquina = it->second->clone();
-    maquina->roda(direcao);
+Maquina* Maquina::cria(char tipo, char direcaoInicial) {
+    if (!direcaoValida(direcaoInicial)) return nullptr;
+    const Maquina* prototipo = procuraPrototipo(tipo);
+    if (prototipo == nullptr) return nullptr;
+    Maquina* maquina = prototipo->clone();
+    maquina->roda(direcaoInicial);
     return maquina;
 }
 
-bool Maquina::direcaoValida(char direcao) {
-    return procuraDirecao(direcao) != nullptr;
+bool Maquina::tipoValido(char tipo) {
+    return procuraPrototipo(tipo) != nullptr;
 }
 
-char Maquina::obtemDirecao() const { return direcao; }
+bool Maquina::direcaoValida(char codigoDirecao) noexcept {
+    return procuraDirecao(codigoDirecao) != nullptr;
+}
 
-void Maquina::deslocaParaSaida(int& linha, int& coluna) const {
+char Maquina::obtemDirecao() const noexcept { return direcao; }
+
+Coordenada Maquina::deslocaParaSaida(Coordenada origem) const noexcept {
     const Direcao* dados = procuraDirecao(direcao);
-    if (dados == nullptr) return;
-    linha += dados->deltaLinha;
-    coluna += dados->deltaColuna;
+    if (dados == nullptr) return origem;
+    return origem + dados->deslocamento;
 }
 
-char Maquina::obtemSetaDirecao() const {
+char Maquina::obtemSetaDirecao() const noexcept {
     const Direcao* dados = procuraDirecao(direcao);
     return dados != nullptr ? dados->seta : '>';
 }
-int Maquina::obtemCusto() const { return custo; }
-char Maquina::obtemSimbolo() const { return simbolo; }
+int Maquina::obtemCusto() const noexcept { return custo; }
+char Maquina::obtemSimbolo() const noexcept { return simbolo; }
 
-void Maquina::roda(char novaDirecao) {
+void Maquina::roda(char novaDirecao) noexcept {
     if (direcaoValida(novaDirecao)) direcao = novaDirecao;
 }
 
-void Maquina::atualizaNumeroEngenheiros(int quantidade) {
+void Maquina::atualizaNumeroEngenheiros(int quantidade) noexcept {
     if (quantidade >= 0) numeroEngenheiros = quantidade;
 }
 
@@ -104,21 +113,31 @@ ItemGuardado Maquina::itemParaEntregar(long long instante) const {
 
 bool Maquina::tentaEntregar(Maquina& destino, long long instante) {
     const ItemGuardado item = obtemSaida(instante);
-    if (this == &destino || !item.existe() || !destino.recebe(item, instante)) return false;
+    if (this == &destino || !item || !destino.recebe(item, instante)) return false;
     removeSaida();
     return true;
 }
 
-int Maquina::obtemCustoMelhoria() const { return -1; }
+int Maquina::obtemCustoMelhoria() const noexcept { return -1; }
 void Maquina::melhora() {}
 
 ItemGuardado Maquina::recolheEnvio() { return {}; }
 
-int Maquina::duracaoEfetiva(int duracaoBase) const {
+int Maquina::duracaoEfetiva(int duracaoBase) const noexcept {
     const long long duracao = duracaoBase -
         1LL * numeroEngenheiros * Settings::engenheiro_reducao_duracao;
     return duracao < Settings::maquina_duracao_minima
         ? Settings::maquina_duracao_minima : int(duracao);
+}
+
+int Maquina::custoMelhoriaProbabilidade(int probabilidadeAtual, int reducao, int custo) noexcept {
+    return probabilidadeAtual > 0 && reducao > 0 ? custo : -1;
+}
+
+void Maquina::aplicaMelhoriaProbabilidade(int& probabilidadeAtual, int reducao) noexcept {
+    if (probabilidadeAtual <= 0 || reducao <= 0) return;
+    probabilidadeAtual -= reducao;
+    if (probabilidadeAtual < 0) probabilidadeAtual = 0;
 }
 
 bool Maquina::perdeItem(int probabilidade, std::mt19937& gerador) const {

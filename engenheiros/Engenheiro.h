@@ -8,10 +8,6 @@
 class Engenheiro {
 public:
     explicit Engenheiro(const std::string& nome);
-    Engenheiro(const Engenheiro&) = default;
-    Engenheiro(Engenheiro&&) noexcept = default;
-    Engenheiro& operator=(const Engenheiro&) = delete;
-    Engenheiro& operator=(Engenheiro&&) = delete;
     int obtemId() const noexcept;
     const std::string& obtemNome() const noexcept;
     bool estaAssociado() const noexcept;
@@ -21,7 +17,7 @@ public:
 
 private:
     static int proximoId;
-    const int id;
+    int id;
     std::string nome;
     bool associado = false;
     Coordenada posicaoMaquina;

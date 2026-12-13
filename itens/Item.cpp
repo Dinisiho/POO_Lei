@@ -30,7 +30,7 @@ bool Item::operator!=(const Item& outro) const noexcept {
 bool Item::materiaPrima() const noexcept { return false; }
 Item* Item::transformaEm() const { return nullptr; }
 
-const Item* Item::prototipo(Tipo tipoProcurado) noexcept {
+const Item* Item::prototipo(Tipo tipoProcurado) {
     static const MinerioFerro ferro;
     static const SilicioBruto silicio;
     static const Gelo gelo;

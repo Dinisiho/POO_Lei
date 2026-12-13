@@ -5,6 +5,7 @@
 #include "../posicao/Posicao.h"
 #include "../terreno/Terreno.h"
 
+#include <cstddef>
 #include <ostream>
 #include <span>
 #include <string>

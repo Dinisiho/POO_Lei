@@ -12,9 +12,71 @@
 
 #include <exception>
 #include <ostream>
-#include <filesystem>
 #include <sstream>
 #include <utility>
+
+namespace {
+    bool eLetra(char c) noexcept {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    }
+
+    std::string normalizaCaminho(const std::string& caminho) {
+        std::string normalizado = caminho;
+        for (char& c : normalizado) {
+            if (c == '\\') c = '/';
+        }
+
+        std::string prefixo;
+        std::size_t inicio = 0;
+        bool absoluto = false;
+        if (normalizado.size() >= 2 && eLetra(normalizado[0]) && normalizado[1] == ':') {
+            char unidade = normalizado[0];
+            if (unidade >= 'A' && unidade <= 'Z') {
+                unidade = static_cast<char>(unidade - 'A' + 'a');
+            }
+            prefixo.push_back(unidade);
+            prefixo.push_back(':');
+            inicio = 2;
+            if (inicio < normalizado.size() && normalizado[inicio] == '/') {
+                prefixo.push_back('/');
+                absoluto = true;
+                ++inicio;
+            }
+        } else if (!normalizado.empty() && normalizado[0] == '/') {
+            prefixo = "/";
+            absoluto = true;
+            inicio = 1;
+        }
+
+        std::vector<std::string> partes;
+        std::size_t pos = inicio;
+        while (pos <= normalizado.size()) {
+            const std::size_t barra = normalizado.find('/', pos);
+            const std::size_t fim = barra == std::string::npos ? normalizado.size() : barra;
+            const std::string segmento = normalizado.substr(pos, fim - pos);
+            if (!segmento.empty() && segmento != ".") {
+                if (segmento == "..") {
+                    if (!partes.empty() && partes.back() != "..") {
+                        partes.pop_back();
+                    } else if (!absoluto) {
+                        partes.push_back("..");
+                    }
+                } else {
+                    partes.push_back(segmento);
+                }
+            }
+            if (barra == std::string::npos) break;
+            pos = barra + 1;
+        }
+
+        std::string resultado = prefixo;
+        for (std::size_t i = 0; i < partes.size(); ++i) {
+            if (i > 0) resultado.push_back('/');
+            resultado += partes[i];
+        }
+        return resultado.empty() ? "." : resultado;
+    }
+}
 
 Interpretador::Interpretador() : fabrica(nullptr), terminar(false) {
     // O interpretador e proprietario das instancias dos comandos.
@@ -85,21 +147,15 @@ void Interpretador::processaLinha(const std::string& linha, std::ostream& saida)
 }
 
 void Interpretador::executaFicheiro(const std::string& caminho, std::ostream& saida) {
-    FicheiroComandos novo{caminho, std::ifstream(caminho)};
+    FicheiroComandos novo{caminho, normalizaCaminho(caminho), std::ifstream(caminho)};
     if (!novo.entrada) {
         saida << "Erro: nao foi possivel abrir o ficheiro '" << caminho << "'.\n";
         return;
     }
 
     for (const FicheiroComandos& ativo : ficheirosEmExecucao) {
-        std::error_code erro;
-        const bool mesmoFicheiro = std::filesystem::equivalent(ativo.caminho, caminho, erro);
-        if (ativo.caminho == caminho || mesmoFicheiro) {
+        if (ativo.caminhoNormalizado == novo.caminhoNormalizado) {
             saida << "Erro: execucao recursiva do mesmo ficheiro: " << caminho << "\n";
-            return;
-        }
-        if (erro) {
-            saida << "Erro: nao foi possivel verificar o ficheiro '" << caminho << "'.\n";
             return;
         }
     }

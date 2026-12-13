@@ -39,6 +39,7 @@ public:
 private:
     struct FicheiroComandos {
         std::string caminho;
+        std::string caminhoNormalizado;
         std::ifstream entrada;
         std::size_t numeroLinha = 0;
     };

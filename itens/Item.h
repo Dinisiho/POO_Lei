@@ -21,7 +21,7 @@ public:
     bool operator==(const Item& outro) const noexcept;
     bool operator!=(const Item& outro) const noexcept;
 
-    static const Item* prototipo(Tipo tipo) noexcept;
+    static const Item* prototipo(Tipo tipo);
     static Item* cria(Tipo tipo);
 
 protected:

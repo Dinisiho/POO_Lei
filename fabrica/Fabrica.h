@@ -6,6 +6,7 @@
 #include "../posicao/Coordenada.h"
 #include "../posicao/Posicao.h"
 #include <array>
+#include <cstddef>
 #include <map>
 #include <span>
 #include <string>
@@ -27,7 +28,7 @@ public:
     ~Fabrica() = default;
 
     Fabrica(const Fabrica& outra);
-    Fabrica(Fabrica&& outra) noexcept = default;
+    Fabrica(Fabrica&& outra) noexcept;
     Fabrica& operator=(Fabrica outra) noexcept;
 
     int obtemLinhas() const noexcept;

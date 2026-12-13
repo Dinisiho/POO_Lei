@@ -8,8 +8,8 @@
 class Ecra {
 public:
     // Construtor com dimensões por omissão
-    Ecra(int nLinhas = Settings::ecra_max_linhas,
-         int nColunas = Settings::ecra_max_colunas);
+    explicit Ecra(int nLinhas = Settings::ecra_max_linhas,
+                  int nColunas = Settings::ecra_max_colunas);
 
     // Limpa o conteúdo do ecrã
     void limpa();

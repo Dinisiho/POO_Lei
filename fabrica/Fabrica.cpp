@@ -4,7 +4,6 @@
 #include "../settings/Settings.h"
 #include "../terreno/Terreno.h"
 
-#include <algorithm>
 #include <fstream>
 #include <random>
 #include <sstream>
@@ -29,6 +28,20 @@ namespace {
     void removeRetornoCarro(std::string &linha) {
         if (!linha.empty() && linha.back() == '\r') {
             linha.pop_back();
+        }
+    }
+
+    void baralhaIndices(std::vector<std::size_t>& indices, std::mt19937& gerador) {
+        for (std::size_t i = indices.size(); i > 1; --i) {
+            std::uniform_int_distribution<std::size_t> sorteia(0, i - 1);
+            std::swap(indices[i - 1], indices[sorteia(gerador)]);
+        }
+    }
+
+    void colocaTerrenos(std::vector<char>& mapa, const std::vector<std::size_t>& indices,
+                        std::size_t& proximo, char tipo, int quantidade) {
+        for (int i = 0; i < quantidade; ++i) {
+            mapa[indices[proximo++]] = tipo;
         }
     }
 }
@@ -61,18 +74,13 @@ Fabrica::Fabrica(int nLinhas, int nColunas)
     for (std::size_t i = 0; i < indices.size(); ++i) {
         indices[i] = i;
     }
-    std::shuffle(indices.begin(), indices.end(), obtemGerador());
+    baralhaIndices(indices, obtemGerador());
 
     std::size_t proximo = 0;
-    const auto coloca = [&](char tipo, int quantidade) {
-        for (int i = 0; i < quantidade; ++i) {
-            mapa[indices[proximo++]] = tipo;
-        }
-    };
-    coloca('#', numCrateras);
-    coloca('%', numFerro);
-    coloca('$', numSilicio);
-    coloca('~', numGelo);
+    colocaTerrenos(mapa, indices, proximo, '#', numCrateras);
+    colocaTerrenos(mapa, indices, proximo, '%', numFerro);
+    colocaTerrenos(mapa, indices, proximo, '$', numSilicio);
+    colocaTerrenos(mapa, indices, proximo, '~', numGelo);
 
     criaTerrenos(mapa);
 }
@@ -172,6 +180,17 @@ Fabrica::Fabrica(const Fabrica& outra)
         (void)id;
         engenheiro.liberta();
     }
+}
+
+Fabrica::Fabrica(Fabrica&& outra) noexcept
+    : linhas(outra.linhas), colunas(outra.colunas), creditos(outra.creditos),
+      instante(outra.instante), numeroMaquinas(outra.numeroMaquinas),
+      eventos(std::move(outra.eventos)), resumo(outra.resumo),
+      engenheiros(std::move(outra.engenheiros)), envios(outra.envios),
+      posicoes(std::move(outra.posicoes)) {
+    outra.linhas = 0;
+    outra.colunas = 0;
+    outra.numeroMaquinas = 0;
 }
 
 Fabrica& Fabrica::operator=(Fabrica outra) noexcept {

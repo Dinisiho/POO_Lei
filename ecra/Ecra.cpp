@@ -1,4 +1,5 @@
 #include "Ecra.h"
+#include <cstddef>
 #include <ostream>
 
 Ecra::Ecra(int nLinhas, int nColunas)

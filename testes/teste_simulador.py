@@ -15,7 +15,9 @@ def simula(mapa, comandos, extras=None):
         raiz = Path(pasta)
         (raiz / "mapa.txt").write_text(mapa, encoding="utf-8")
         for nome, conteudo in (extras or {}).items():
-            (raiz / nome).write_text(conteudo, encoding="utf-8", newline="")
+            destino = raiz / nome
+            destino.parent.mkdir(parents=True, exist_ok=True)
+            destino.write_text(conteudo, encoding="utf-8", newline="")
         resultado = subprocess.run(
             [EXECUTAVEL], input="\n".join(comandos + ["fim", ""]),
             text=True, capture_output=True, cwd=raiz, timeout=30,
@@ -34,11 +36,14 @@ class TestesBase(unittest.TestCase):
         out = simula("1 1\n.\n", [
             "carrega mapa.txt", "executa ordens.txt", "estado",
             "executa ./ordens.txt", "estado",
-        ], {"ordens.txt": "executa ./ordens.txt\navanca\n"})
-        self.assertEqual(out.count("Erro: execucao recursiva"), 2)
+            "executa sub/../ordens.txt", "estado",
+        ], {"ordens.txt": "executa ./ordens.txt\nexecuta .//ordens.txt\navanca\n",
+            "sub/vazio.txt": ""})
+        self.assertEqual(out.count("Erro: execucao recursiva"), 6)
         self.assertIn("Instante: 1\nCreditos: 1000", out)
         self.assertIn("Instante: 2\nCreditos: 1000", out)
-        self.assertNotIn("Instante: 3\nCreditos:", out)
+        self.assertIn("Instante: 3\nCreditos: 1000", out)
+        self.assertNotIn("Instante: 4\nCreditos:", out)
 
     def test_execucao_aninhada_recupera_apos_ficheiro_inexistente(self):
         out = simula("1 1\n.\n", [

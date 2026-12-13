@@ -15,8 +15,9 @@
 #include <type_traits>
 #include <utility>
 
-static_assert(!std::is_copy_assignable_v<Engenheiro>);
-static_assert(!std::is_move_assignable_v<Engenheiro>);
+static_assert(!std::is_convertible_v<int, Ecra>);
+static_assert(std::is_copy_assignable_v<Engenheiro>);
+static_assert(std::is_nothrow_move_assignable_v<Engenheiro>);
 
 int main() {
     // Ecra: limites, moldura, recorte a esquerda e operator<<
@@ -61,6 +62,10 @@ int main() {
     assert(p3.obtemMaquina() != nullptr && p3.obtemMaquina() != p2.obtemMaquina());
     Posicao p4(std::move(p3));
     assert(p4.obtemMaquina() != nullptr);
+    Maquina* tempMaq = Maquina::cria('t', 'd');
+    assert(!p3.instalaMaquina(tempMaq));
+    delete tempMaq;
+    assert(!p3.transformaDepositoEsgotado());
 
     // Silo: clone e melhorias sem leaks
     Silo silo('d');
@@ -83,6 +88,11 @@ int main() {
     f2 = f1;
     assert(f2.obtemLinhas() == 6 && f2.obtemColunas() == 6);
     assert(f2.obtemEventos().size() == f1.obtemEventos().size());
+
+    Fabrica f3(std::move(f2));
+    assert(f3.obtemLinhas() == 6 && f3.obtemColunas() == 6);
+    assert(f2.obtemLinhas() == 0 && f2.obtemColunas() == 0);
+    assert(!f2.contem(Coordenada(0, 0)));
 
     // Terreno: quantidade <= 0 cria Solo
     Terreno* tZero = Terreno::cria('%', 0);

@@ -2,6 +2,7 @@
 #include "../settings/Settings.h"
 #include "../terreno/Terreno.h"
 
+#include <cstddef>
 #include <ostream>
 
 Perfuradora::Perfuradora(char direcaoInicial)
@@ -35,7 +36,10 @@ ItemGuardado Perfuradora::obtemSaida(long long instante) const {
     return pendentes.front().item;
 }
 
-void Perfuradora::removeSaida() { pendentes.erase(pendentes.begin()); }
+void Perfuradora::removeSaida() {
+    if (pendentes.empty()) return;
+    pendentes.erase(pendentes.begin());
+}
 
 void Perfuradora::descreveConteudo(std::ostream& saida, bool detalhe) const {
     if (pendentes.empty()) saida << "vazia";
@@ -89,7 +93,10 @@ ItemGuardado Transportador::obtemSaida(long long instante) const {
     return conteudo.front().item;
 }
 
-void Transportador::removeSaida() { conteudo.erase(conteudo.begin()); }
+void Transportador::removeSaida() {
+    if (conteudo.empty()) return;
+    conteudo.erase(conteudo.begin());
+}
 
 void Transportador::descreveConteudo(std::ostream& saida, bool detalhe) const {
     if (conteudo.empty()) {

@@ -42,7 +42,7 @@ Maquina* Posicao::obtemMaquina() noexcept { return maquina; }
 const Maquina* Posicao::obtemMaquina() const noexcept { return maquina; }
 
 bool Posicao::instalaMaquina(Maquina* nova) noexcept {
-    if (nova == nullptr || maquina != nullptr || !terreno->permiteMaquina())
+    if (nova == nullptr || terreno == nullptr || maquina != nullptr || !terreno->permiteMaquina())
         return false;
     maquina = nova;
     return true;
@@ -60,7 +60,7 @@ void Posicao::removeMaquina() noexcept {
 }
 
 bool Posicao::transformaDepositoEsgotado() {
-    if (!terreno->esgotado()) return false;
+    if (terreno == nullptr || !terreno->esgotado()) return false;
     Terreno* solo = new Solo();
     delete terreno;
     terreno = solo;

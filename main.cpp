@@ -17,6 +17,9 @@ int main() {
     } catch (const std::exception& erro) {
         std::cerr << "Erro inesperado: " << erro.what() << '\n';
         return 1;
+    } catch (...) {
+        std::cerr << "Erro inesperado desconhecido.\n";
+        return 1;
     }
     return 0;
 }

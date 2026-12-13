@@ -1,4 +1,5 @@
 #include "TiposMaquina.h"
+#include "../itens/TiposItem.h"
 #include "../settings/Settings.h"
 #include "../terreno/Terreno.h"
 
@@ -73,9 +74,9 @@ Refinaria::Refinaria(char direcaoInicial)
 
 Oficina::Oficina(char direcaoInicial)
     : Maquina("Oficina", 'O', Settings::oficina_custo, direcaoInicial),
-      receita{{{ItemGuardado(Item::Tipo::Placa), Settings::oficina_receita_placas_ferro, 0},
-               {ItemGuardado(Item::Tipo::SilicioPuro), Settings::oficina_receita_silicio_puro, 0},
-               {ItemGuardado(Item::Tipo::Agua), Settings::oficina_receita_agua, 0}}} {}
+      receita{{{ItemGuardado(new PlacaFerro()), Settings::oficina_receita_placas_ferro, 0},
+               {ItemGuardado(new SilicioPuro()), Settings::oficina_receita_silicio_puro, 0},
+               {ItemGuardado(new Agua()), Settings::oficina_receita_agua, 0}}} {}
 
 Lancador::Lancador(char direcaoInicial)
     : Maquina("Lancador", 'L', Settings::lancador_custo, direcaoInicial),
@@ -193,7 +194,7 @@ void Oficina::preparaInstante(Terreno&, long long instante,
         ? Settings::oficina_receita_kits_produzidos : 0;
     produzidos.reserve(static_cast<std::size_t>(quantidadeProduzida));
     for (int i = 0; i < quantidadeProduzida; ++i) {
-        produzidos.emplace_back(Item::Tipo::Kit);
+        produzidos.emplace_back(new KitHabitat());
     }
     emProducao = false;
     if (produzidos.empty()) progresso = 0;

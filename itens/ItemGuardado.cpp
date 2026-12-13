@@ -3,7 +3,6 @@
 #include <utility>
 
 ItemGuardado::ItemGuardado(Item* novo) noexcept : item(novo) {}
-ItemGuardado::ItemGuardado(Item::Tipo tipo) : item(Item::cria(tipo)) {}
 
 ItemGuardado::ItemGuardado(const ItemGuardado& outro)
     : item(outro.item == nullptr ? nullptr : outro.item->clone()) {}

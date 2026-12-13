@@ -9,12 +9,12 @@ public:
     Item* transformaEm() const override = 0;
 
 protected:
-    MateriaPrima(Tipo tipo, const std::string& nome, char simbolo, int valor);
+    MateriaPrima(const std::string& nome, char simbolo, int valor);
 };
 
 class Produto : public Item {
 protected:
-    Produto(Tipo tipo, const std::string& nome, char simbolo, int valor);
+    Produto(const std::string& nome, char simbolo, int valor);
 };
 
 class MinerioFerro : public MateriaPrima {

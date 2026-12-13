@@ -1,4 +1,5 @@
 #include "Terreno.h"
+#include "../itens/TiposItem.h"
 
 #include <map>
 #include <ostream>
@@ -6,17 +7,20 @@
 
 namespace {
     struct Recurso {
-        Item::Tipo tipo;
+        const Item* modelo;
         const char* nome;
     };
 
     const Recurso* procuraRecurso(char simbolo) {
+        static const MinerioFerro ferro;
+        static const SilicioBruto silicio;
+        static const Gelo gelo;
         static const std::map<char, Recurso> recursos{
-            {'%', {Item::Tipo::Ferro, "minerio de ferro"}},
-            {'$', {Item::Tipo::Silicio, "silicio bruto"}},
-            {'~', {Item::Tipo::Gelo, "gelo"}},
+            {'%', {&ferro, "minerio de ferro"}},
+            {'$', {&silicio, "silicio bruto"}},
+            {'~', {&gelo, "gelo"}},
         };
-        const std::map<char, Recurso>::const_iterator it = recursos.find(simbolo);
+        const auto it = recursos.find(simbolo);
         return it != recursos.end() ? &it->second : nullptr;
     }
 }
@@ -73,7 +77,7 @@ ItemGuardado Deposito::extrai() {
     if (esgotado()) return {};
     const Recurso* recurso = procuraRecurso(tipoRecurso);
     if (recurso == nullptr) return {};
-    ItemGuardado item(recurso->tipo);
+    ItemGuardado item(recurso->modelo->clone());
     --qRestante;
     return item;
 }

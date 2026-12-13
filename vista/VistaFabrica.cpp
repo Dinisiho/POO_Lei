@@ -1,6 +1,7 @@
 #include "VistaFabrica.h"
 #include "../ecra/Ecra.h"
 #include "../fabrica/Fabrica.h"
+#include "../itens/Item.h"
 #include "../maquinas/Maquina.h"
 #include "../posicao/Posicao.h"
 #include "../terreno/Terreno.h"
@@ -107,10 +108,8 @@ void VistaFabrica::mostraEstado(const Fabrica& fabrica, std::ostream& saida) con
         saida << "  " << engenheiro << '\n';
     }
     saida << "Itens enviados com sucesso:\n";
-    for (int i = 1; i < int(Item::Tipo::Total); ++i) {
-        const Item* modelo = Item::prototipo(Item::Tipo(i));
-        if (modelo == nullptr) continue;
-        saida << "  " << modelo->obtemNome() << ": " << fabrica.obtemEnvios(Item::Tipo(i)) << '\n';
+    for (const Item* modelo : Item::modelos()) {
+        saida << "  " << modelo->obtemNome() << ": " << fabrica.obtemEnvios(modelo->obtemNome()) << '\n';
     }
     saida << "Eventos do ultimo instante:\n";
     const std::span<const std::string> eventos = fabrica.obtemEventos();

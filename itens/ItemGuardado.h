@@ -4,12 +4,11 @@
 #include "Item.h"
 #include <iosfwd>
 
-// Proprietario de um item polimorfico; uma copia duplica o objeto concreto.
+
 class ItemGuardado {
 public:
     ItemGuardado() = default;
     explicit ItemGuardado(Item* novo) noexcept;
-    explicit ItemGuardado(Item::Tipo tipo);
     ItemGuardado(const ItemGuardado& outro);
     ItemGuardado(ItemGuardado&& outro) noexcept;
     ItemGuardado& operator=(ItemGuardado outro) noexcept;

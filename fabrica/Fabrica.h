@@ -1,11 +1,9 @@
 #ifndef FABRICA_H
 #define FABRICA_H
 
-#include "../itens/Item.h"
 #include "../engenheiros/Engenheiro.h"
 #include "../posicao/Coordenada.h"
 #include "../posicao/Posicao.h"
-#include <array>
 #include <cstddef>
 #include <map>
 #include <span>
@@ -36,7 +34,7 @@ public:
     int obtemCreditos() const noexcept;
     long long obtemInstante() const noexcept;
     int obtemNumeroMaquinas() const noexcept;
-    long long obtemEnvios(Item::Tipo tipo) const noexcept;
+    long long obtemEnvios(const std::string& nomeItem) const noexcept;
     const std::map<int, Engenheiro>& obtemEngenheiros() const noexcept;
     std::span<const std::string> obtemEventos() const noexcept;
     const ResumoInstante& obtemResumo() const noexcept;
@@ -64,7 +62,7 @@ private:
     std::vector<std::string> eventos;
     ResumoInstante resumo;
     std::map<int, Engenheiro> engenheiros;
-    std::array<long long, int(Item::Tipo::Total)> envios{};
+    std::map<std::string, long long> envios;
     std::vector<Posicao> posicoes;
 
     std::size_t indice(Coordenada pos) const noexcept;

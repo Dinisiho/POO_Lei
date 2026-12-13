@@ -186,7 +186,7 @@ Fabrica::Fabrica(Fabrica&& outra) noexcept
     : linhas(outra.linhas), colunas(outra.colunas), creditos(outra.creditos),
       instante(outra.instante), numeroMaquinas(outra.numeroMaquinas),
       eventos(std::move(outra.eventos)), resumo(outra.resumo),
-      engenheiros(std::move(outra.engenheiros)), envios(outra.envios),
+      engenheiros(std::move(outra.engenheiros)), envios(std::move(outra.envios)),
       posicoes(std::move(outra.posicoes)) {
     outra.linhas = 0;
     outra.colunas = 0;
@@ -221,9 +221,9 @@ int Fabrica::obtemCreditos() const noexcept {
 
 long long Fabrica::obtemInstante() const noexcept { return instante; }
 int Fabrica::obtemNumeroMaquinas() const noexcept { return numeroMaquinas; }
-long long Fabrica::obtemEnvios(Item::Tipo tipo) const noexcept {
-    return tipo > Item::Tipo::Vazio && tipo < Item::Tipo::Total
-        ? envios[static_cast<std::size_t>(tipo)] : 0;
+long long Fabrica::obtemEnvios(const std::string& nomeItem) const noexcept {
+    const auto it = envios.find(nomeItem);
+    return it != envios.end() ? it->second : 0;
 }
 std::span<const std::string> Fabrica::obtemEventos() const noexcept { return eventos; }
 const Fabrica::ResumoInstante& Fabrica::obtemResumo() const noexcept { return resumo; }
@@ -356,7 +356,7 @@ void Fabrica::avanca() {
                 creditos += enviado->obtemValor();
                 ++resumo.envios;
                 resumo.creditosEnvios += enviado->obtemValor();
-                ++envios[static_cast<std::size_t>(enviado->obtemTipo())];
+                ++envios[enviado->obtemNome()];
             }
             if (posicao.transformaDepositoEsgotado()) {
                 ++resumo.depositosEsgotados;
